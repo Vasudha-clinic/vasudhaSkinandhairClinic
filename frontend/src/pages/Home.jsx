@@ -4,7 +4,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import Marquee from "react-fast-marquee";
 import { ArrowRight, Award, Stethoscope, Sparkles, HeartHandshake, ShieldCheck, Phone } from "lucide-react";
 import Seo from "@/components/Seo";
-import { Reveal, MaskedLine, FadeIn, EASE } from "@/components/Reveal";
+import { Reveal, MaskedLine, Rise, EASE } from "@/components/Reveal";
 import ServiceCard from "@/components/ServiceCard";
 import EnquiryForm from "@/components/EnquiryForm";
 import { WhatsAppIcon } from "@/components/WhatsAppFloat";
@@ -17,26 +17,26 @@ function Hero() {
   const imgY = useTransform(scrollYProgress, [0, 1], [0, 64]);
   return (
     <section ref={ref} className="relative overflow-hidden pb-16 pt-28 lg:pb-24 lg:pt-40">
-      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-coral-soft/70 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -left-32 top-1/2 h-[380px] w-[380px] rounded-full bg-sage-soft blur-3xl" />
-      <div className="container-x grid items-center gap-14 lg:grid-cols-12">
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 z-0 h-[420px] w-[420px] rounded-full bg-coral-soft/70 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -left-32 top-1/2 z-0 h-[380px] w-[380px] rounded-full bg-sage-soft blur-3xl" />
+      <div className="container-x relative z-10 grid items-center gap-14 lg:grid-cols-12">
         <div className="lg:col-span-6">
-          <FadeIn>
+          <Rise>
             <p className="eyebrow">Dermatology &amp; Cosmetology in Visakhapatnam</p>
-          </FadeIn>
+          </Rise>
           <h1 className="mt-5 font-serif text-5xl leading-[1.05] tracking-tighter text-ink sm:text-6xl lg:text-7xl">
             <MaskedLine index={0}>Healthy Skin.</MaskedLine>
             <MaskedLine index={1} className="italic text-sage-dark">Beautiful Hair.</MaskedLine>
             <MaskedLine index={2} className="text-coral">Confident You.</MaskedLine>
           </h1>
-          <FadeIn delay={0.55}>
-            <p className="mt-6 max-w-lg text-base leading-relaxed text-smoke">
+          <Rise delay={0.45}>
+            <p className="mt-6 max-w-lg text-[15px] leading-relaxed text-ink/75">
               Vasudha Skin and Hair Clinic brings personalised, evidence-based dermatology to Muralinagar,
               Visakhapatnam. From acne, pigmentation and allergy care to hair loss therapy and aesthetic
               treatments, everything you need is here under one roof.
             </p>
-          </FadeIn>
-          <FadeIn delay={0.7}>
+          </Rise>
+          <Rise delay={0.55}>
             <div className="mt-9 flex flex-wrap items-center gap-4">
               <Link to="/book" data-testid="hero-book-appointment-button" className="btn-primary">
                 Book an Appointment <ArrowRight className="h-4 w-4" />
@@ -51,23 +51,23 @@ function Hero() {
                 <WhatsAppIcon className="h-4 w-4 text-[#25D366]" /> WhatsApp Us
               </a>
             </div>
-          </FadeIn>
-          <FadeIn delay={0.85}>
-            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-smoke">
+          </Rise>
+          <Rise delay={0.65}>
+            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/70">
               <span className="inline-flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-sage" /> M.D. Dermatologist
               </span>
               <span>Regd. No. {DOCTOR.regdNo}</span>
               <span>Muralinagar, Visakhapatnam</span>
             </div>
-          </FadeIn>
+          </Rise>
         </div>
         <div className="lg:col-span-6">
           <div className="relative mx-auto max-w-md lg:max-w-none">
             <div aria-hidden className="absolute -inset-3 rounded-b-[2.5rem] rounded-t-[10rem] border border-gold/50" />
             <motion.div
-              initial={{ clipPath: "inset(100% 0 0 0)", opacity: 0.4 }}
-              animate={{ clipPath: "inset(0% 0 0 0)", opacity: 1 }}
+              initial={{ clipPath: "inset(100% 0 0 0)" }}
+              animate={{ clipPath: "inset(0% 0 0 0)" }}
               transition={{ duration: 1.1, delay: 0.3, ease: EASE }}
               className="relative aspect-[4/5] overflow-hidden rounded-b-[2.5rem] rounded-t-[10rem] bg-sand/40"
             >
@@ -79,9 +79,9 @@ function Hero() {
               />
             </motion.div>
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1, duration: 0.6, ease: EASE }}
+              initial={{ y: 24 }}
+              animate={{ y: 0 }}
+              transition={{ delay: 0.9, duration: 0.6, ease: EASE }}
               className="absolute -bottom-6 -left-3 max-w-[270px] rounded-2xl border border-sand bg-white/95 px-5 py-4 shadow-xl shadow-ink/5 backdrop-blur-sm sm:-left-8"
               data-testid="hero-doctor-card"
             >

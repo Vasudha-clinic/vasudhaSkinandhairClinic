@@ -37,3 +37,14 @@ export const FadeIn = ({ children, delay = 0, className }) => (
     {children}
   </motion.div>
 );
+
+export const Rise = ({ children, delay = 0, y = 18, className }) => (
+  <motion.div
+    className={className}
+    initial={{ y }}
+    animate={{ y: 0 }}
+    transition={{ duration: 0.6, delay, ease: EASE }}
+  >
+    {children}
+  </motion.div>
+);
