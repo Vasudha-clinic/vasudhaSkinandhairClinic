@@ -47,7 +47,7 @@ export default function Header() {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow] duration-300 ${
-        scrolled ? "border-b border-sand bg-white/90 backdrop-blur-xl" : "border-b border-transparent bg-white/60 backdrop-blur-md"
+        scrolled ? "border-b border-sage/20 bg-sage-soft/95 backdrop-blur-xl" : "border-b border-transparent bg-sage-soft/70 backdrop-blur-md"
       }`}
     >
       <div className="container-x flex h-16 items-center justify-between lg:h-20">
@@ -103,7 +103,7 @@ export default function Header() {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.25, ease: "easeOut" }}
-            className="overflow-hidden border-b border-sand bg-ivory/95 backdrop-blur-xl lg:hidden"
+            className="overflow-hidden border-b border-sand bg-white/95 backdrop-blur-xl lg:hidden"
             aria-label="Mobile"
           >
             <div className="container-x flex flex-col gap-1 py-4">

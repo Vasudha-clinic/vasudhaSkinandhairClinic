@@ -32,7 +32,7 @@ export const DOCTOR = {
 export const IMG = {
   hero: "https://images.pexels.com/photos/16571735/pexels-photo-16571735.jpeg?auto=compress&cs=tinysrgb&w=1400",
   aboutPreview:
-    "https://images.unsplash.com/photo-1758691461935-202e2ef6b69f?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1759262151080-e05ba1c6294f?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200&auto=format&fit=crop",
 };
 
 export const MARQUEE_ITEMS = [

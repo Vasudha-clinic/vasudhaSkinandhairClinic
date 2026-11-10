@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Instagram, Facebook, Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
 import { SITE } from "@/lib/siteConfig";
 import { Logo } from "./Header";
 
@@ -12,6 +12,41 @@ const QUICK = [
   { to: "/privacy-policy", label: "Privacy Policy" },
   { to: "/terms-and-conditions", label: "Terms & Conditions" },
 ];
+
+const InstagramBrand = () => (
+  <svg viewBox="0 0 48 48" className="h-10 w-10" aria-hidden="true">
+    <defs>
+      <radialGradient id="igGrad" cx="0.3" cy="1.1" r="1.3">
+        <stop offset="0" stopColor="#FFD600" />
+        <stop offset="0.35" stopColor="#FF7A00" />
+        <stop offset="0.6" stopColor="#FF0069" />
+        <stop offset="0.9" stopColor="#D300C5" />
+      </radialGradient>
+    </defs>
+    <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#igGrad)" />
+    <rect x="11.5" y="11.5" width="25" height="25" rx="8" fill="none" stroke="#fff" strokeWidth="3" />
+    <circle cx="24" cy="24" r="6" fill="none" stroke="#fff" strokeWidth="3" />
+    <circle cx="31.5" cy="16.5" r="2" fill="#fff" />
+  </svg>
+);
+
+const FacebookBrand = () => (
+  <svg viewBox="0 0 48 48" className="h-10 w-10" aria-hidden="true">
+    <circle cx="24" cy="24" r="22" fill="#1877F2" />
+    <path
+      d="M27.6 15.8H31V10h-4.3c-4 0-6.2 2.6-6.2 6.2V20h-3.6v5.6h3.6V38h5.9V25.6h4.2l.7-5.6h-4.9v-3c0-1 .3-1.2 1.2-1.2z"
+      fill="#fff"
+    />
+  </svg>
+);
+
+const MailBrand = () => (
+  <svg viewBox="0 0 48 48" className="h-10 w-10" aria-hidden="true">
+    <circle cx="24" cy="24" r="22" fill="#4F6B5C" />
+    <rect x="12.5" y="16.5" width="23" height="16" rx="3" fill="none" stroke="#fff" strokeWidth="2.5" />
+    <path d="M14 19l10 7.5L34 19" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
 export default function Footer() {
   return (
@@ -30,9 +65,9 @@ export default function Footer() {
               rel="noopener noreferrer"
               aria-label="Vasudha Skin and Hair Clinic on Instagram"
               data-testid="footer-instagram-link"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-ivory/15 text-ivory/70 transition-colors duration-200 hover:border-gold hover:text-gold"
+              className="inline-flex transition-transform duration-200 hover:-translate-y-0.5"
             >
-              <Instagram className="h-4.5 w-4.5" />
+              <InstagramBrand />
             </a>
             <a
               href={SITE.facebook || "#"}
@@ -41,21 +76,19 @@ export default function Footer() {
               aria-label={SITE.facebook ? "Facebook page" : "Facebook page — link coming soon"}
               title={SITE.facebook ? "Facebook" : "Facebook — link to be added"}
               data-testid="footer-facebook-link"
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors duration-200 ${
-                SITE.facebook
-                  ? "border-ivory/15 text-ivory/70 hover:border-gold hover:text-gold"
-                  : "cursor-default border-ivory/10 text-ivory/35"
+              className={`inline-flex transition-transform duration-200 hover:-translate-y-0.5 ${
+                SITE.facebook ? "" : "cursor-default opacity-50"
               }`}
             >
-              <Facebook className="h-4.5 w-4.5" />
+              <FacebookBrand />
             </a>
             <a
               href={`mailto:${SITE.email}`}
               aria-label="Email the clinic"
               data-testid="footer-email-link"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-ivory/15 text-ivory/70 transition-colors duration-200 hover:border-gold hover:text-gold"
+              className="inline-flex transition-transform duration-200 hover:-translate-y-0.5"
             >
-              <Mail className="h-4.5 w-4.5" />
+              <MailBrand />
             </a>
           </div>
         </div>
@@ -97,9 +130,16 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-ivory/10">
-        <div className="container-x flex flex-col items-center justify-between gap-2 py-6 text-xs text-ivory/45 sm:flex-row">
+        <div className="container-x flex flex-col items-center justify-between gap-3 py-6 pb-24 text-xs text-ivory/45 sm:flex-row sm:pb-6 sm:pr-44">
           <p data-testid="footer-copyright">© {new Date().getFullYear()} Vasudha Skin and Hair Clinic. All rights reserved.</p>
-          <p>Muralinagar, Visakhapatnam</p>
+          <div className="flex items-center gap-6">
+            <Link to="/privacy-policy" data-testid="footer-legal-privacy-policy" className="transition-colors duration-200 hover:text-gold">
+              Privacy Policy
+            </Link>
+            <Link to="/terms-and-conditions" data-testid="footer-legal-terms-and-conditions" className="transition-colors duration-200 hover:text-gold">
+              Terms &amp; Conditions
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
