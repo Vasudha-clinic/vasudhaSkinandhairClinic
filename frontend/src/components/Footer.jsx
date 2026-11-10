@@ -9,8 +9,6 @@ const QUICK = [
   { to: "/services", label: "Services" },
   { to: "/contact", label: "Contact Us" },
   { to: "/book", label: "Book an Appointment" },
-  { to: "/privacy-policy", label: "Privacy Policy" },
-  { to: "/terms-and-conditions", label: "Terms & Conditions" },
 ];
 
 const InstagramBrand = () => (
@@ -133,10 +131,10 @@ export default function Footer() {
         <div className="container-x flex flex-col items-center justify-between gap-3 py-6 pb-24 text-xs text-ivory/45 sm:flex-row sm:pb-6 sm:pr-44">
           <p data-testid="footer-copyright">© {new Date().getFullYear()} Vasudha Skin and Hair Clinic. All rights reserved.</p>
           <div className="flex items-center gap-6">
-            <Link to="/privacy-policy" data-testid="footer-legal-privacy-policy" className="transition-colors duration-200 hover:text-gold">
+            <Link to="/privacy-policy" target="_blank" rel="noopener noreferrer" data-testid="footer-legal-privacy-policy" className="transition-colors duration-200 hover:text-gold">
               Privacy Policy
             </Link>
-            <Link to="/terms-and-conditions" data-testid="footer-legal-terms-and-conditions" className="transition-colors duration-200 hover:text-gold">
+            <Link to="/terms-and-conditions" target="_blank" rel="noopener noreferrer" data-testid="footer-legal-terms-and-conditions" className="transition-colors duration-200 hover:text-gold">
               Terms &amp; Conditions
             </Link>
           </div>
