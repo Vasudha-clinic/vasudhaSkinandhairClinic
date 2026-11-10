@@ -9,6 +9,8 @@ const NAV = [
   { to: "/about", label: "About" },
   { to: "/services", label: "Services" },
   { to: "/contact", label: "Contact Us" },
+  { to: "/privacy-policy", label: "Privacy Policy" },
+  { to: "/terms-and-conditions", label: "Terms & Conditions" },
 ];
 
 export const Logo = ({ light = false }) => (
@@ -45,7 +47,7 @@ export default function Header() {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow] duration-300 ${
-        scrolled ? "border-b border-sand bg-ivory/85 backdrop-blur-xl" : "border-b border-transparent bg-ivory/50 backdrop-blur-md"
+        scrolled ? "border-b border-sand bg-white/90 backdrop-blur-xl" : "border-b border-transparent bg-white/60 backdrop-blur-md"
       }`}
     >
       <div className="container-x flex h-16 items-center justify-between lg:h-20">

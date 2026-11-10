@@ -22,7 +22,7 @@ function Hero() {
       <div className="container-x grid items-center gap-14 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <FadeIn>
-            <p className="eyebrow">Dermatology &amp; Cosmetology · Visakhapatnam</p>
+            <p className="eyebrow">Dermatology &amp; Cosmetology in Visakhapatnam</p>
           </FadeIn>
           <h1 className="mt-5 font-serif text-5xl leading-[1.05] tracking-tighter text-ink sm:text-6xl lg:text-7xl">
             <MaskedLine index={0}>Healthy Skin.</MaskedLine>
@@ -32,8 +32,8 @@ function Hero() {
           <FadeIn delay={0.55}>
             <p className="mt-6 max-w-lg text-base leading-relaxed text-smoke">
               Vasudha Skin and Hair Clinic brings personalised, evidence-based dermatology to Muralinagar,
-              Visakhapatnam — from acne, pigmentation and allergy care to hair-loss therapy and aesthetic
-              treatments, all under one roof.
+              Visakhapatnam. From acne, pigmentation and allergy care to hair loss therapy and aesthetic
+              treatments, everything you need is here under one roof.
             </p>
           </FadeIn>
           <FadeIn delay={0.7}>

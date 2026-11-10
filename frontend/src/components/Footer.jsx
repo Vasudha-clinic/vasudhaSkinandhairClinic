@@ -9,6 +9,8 @@ const QUICK = [
   { to: "/services", label: "Services" },
   { to: "/contact", label: "Contact Us" },
   { to: "/book", label: "Book an Appointment" },
+  { to: "/privacy-policy", label: "Privacy Policy" },
+  { to: "/terms-and-conditions", label: "Terms & Conditions" },
 ];
 
 export default function Footer() {

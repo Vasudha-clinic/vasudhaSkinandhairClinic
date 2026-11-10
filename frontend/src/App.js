@@ -12,6 +12,8 @@ import Services from "@/pages/Services";
 import Contact from "@/pages/Contact";
 import Book from "@/pages/Book";
 import Admin from "@/pages/Admin";
+import PrivacyPolicy from "@/pages/PrivacyPolicy";
+import Terms from "@/pages/Terms";
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -75,6 +77,8 @@ function Shell() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/book" element={<Book />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/terms-and-conditions" element={<Terms />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>

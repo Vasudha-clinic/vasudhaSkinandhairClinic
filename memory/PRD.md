@@ -41,6 +41,7 @@ Build a complete, functional, multi-page dermatology clinic website for Vasudha 
 - JWT admin auth with brute-force lockout; services editable add/remove/modify with visibility toggle.
 - SEO head, JSON-LD, robots.txt, llms.txt, favicon, per-route meta; reduced-motion respected.
 - Brand system: ivory/white base, coral #E8785A, sage #6B8E7B, gold #C5A880; Cormorant Garamond + Manrope.
+- Update 1 (same day): refreshed logo asset, white header background, About-clinic image swapped to a clinic consultation photo, NMC-aligned Privacy Policy and Terms & Conditions pages (linked in header nav, mobile menu and footer), hero copy separators cleaned.
 
 ## Backlog
 - P0: Facebook page link (placeholder in footer); consultation hours (placeholder on Contact).
