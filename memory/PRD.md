@@ -1,0 +1,51 @@
+# PRD — Vasudha Skin and Hair Clinic Website
+
+## Original Problem Statement
+Build a complete, functional, multi-page dermatology clinic website for Vasudha Skin and Hair Clinic (Muralinagar, Visakhapatnam) that builds trust, highlights services, introduces the doctor professionally, and makes it easy for patients to book appointments or contact the clinic. Design: clean, elegant, modern, professional; soft beige/ivory/white, muted rose, subtle earthy tones; premium but welcoming (not high-end spa); fast-loading, mobile responsive, SEO basics.
+
+## Assets Provided (verified)
+- Clinic logo (used in header, footer, favicon mark)
+- Dr. Vasudha's photograph (About page only)
+- Business card (address, phone, email)
+- Dr. Vasudha Varada's CV (education, experience, achievements, publication)
+- Google Maps place link (coordinates 17.7481451, 83.2599816)
+- Instagram profile URL
+
+## Architecture
+- Frontend: React (CRA + craco), Tailwind, framer-motion (masked hero reveal, scroll reveals, parallax), lenis (momentum scroll), react-fast-marquee, react-helmet-async (per-route meta), sonner (toasts), shadcn/ui.
+- Backend: FastAPI on 0.0.0.0:8001 (/api prefix), MongoDB via motor (DB_NAME env).
+  - POST /api/enquiries — saves enquiry/appointment + emails clinic via Emergent managed Resend
+  - GET /api/services — active services for public pages
+  - JWT admin auth (/api/auth/login|logout|me|refresh, bcrypt, brute-force lockout)
+  - Admin: GET/PATCH /api/admin/enquiries, CRUD /api/admin/services
+  - Seeds: admin user + 8 services (idempotent)
+- SEO: static head (title/description/OG/Twitter/JSON-LD MedicalBusiness), robots.txt (with AI-crawler group), llms.txt, favicon.svg, per-route Helmet meta. Canonical/og:url/sitemap omitted until a production domain is confirmed.
+
+## User Personas
+- Patient: wants to find services, trust the doctor, book an appointment or ask a question.
+- Clinic owner (admin): reviews enquiries, marks them reviewed, edits services.
+
+## Core Requirements (static)
+1. Header: logo left, nav (Home, About, Services, Contact Us), Book an Appointment button.
+2. Hero: clinic image, headline "Healthy Skin. Beautiful Hair. Confident You.", intro, Book + WhatsApp CTAs.
+3. About the clinic section + Know More; Services card grid with images; Clinic Highlights; Appointment CTA.
+4. About page: doctor photo, CV-based profile, qualifications, experience, achievements, publication. No invented facts.
+5. Services page: editable service cards (DB-backed).
+6. Contact page: address, phone, email, Google Maps embed, enquiry form (Name, Mobile, Email, Service, Message) + confirmation.
+7. Floating WhatsApp button (wa.me/917842737710); appointment booking form flow (/book + home panel).
+8. Footer: logo, intro, quick links, contact, Instagram/Facebook(email icon)/mail, copyright.
+
+## Implemented (2026-11-10)
+- All pages: Home, About, Services, Contact, Book, Admin dashboard (login, enquiries, service editor).
+- Enquiry + appointment forms save to DB, email the clinic inbox, show confirmation.
+- JWT admin auth with brute-force lockout; services editable add/remove/modify with visibility toggle.
+- SEO head, JSON-LD, robots.txt, llms.txt, favicon, per-route meta; reduced-motion respected.
+- Brand system: ivory/white base, coral #E8785A, sage #6B8E7B, gold #C5A880; Cormorant Garamond + Manrope.
+
+## Backlog
+- P0: Facebook page link (placeholder in footer); consultation hours (placeholder on Contact).
+- P1: Patient testimonials section (admin-editable); gallery of clinic photos.
+- P2: Canonical/sitemap/og:image once production domain confirmed; custom domain attach; deploy with bot-prerender toggle.
+
+## Credentials
+- Admin: vasudhavarada@gmail.com / VasudhaClinic@2025 (see /app/memory/test_credentials.md)
