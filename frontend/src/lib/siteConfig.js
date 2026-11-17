@@ -13,7 +13,7 @@ export const SITE = {
   phoneHref: "tel:+917842737710",
   whatsapp:
     "https://wa.me/917842737710?text=Hello%20Vasudha%20Skin%20%26%20Hair%20Clinic%2C%20I%20would%20like%20to%20book%20an%20appointment.",
-  email: "vasudhavarada@gmail.com",
+  email: "vasudhaskinclinic@gmail.com",
   instagram: "https://www.instagram.com/vasudha_skin_and_hair_clinic",
   facebook: "https://www.facebook.com/p/Vasudha-Skin-and-Hair-clinic-61582451735640/",
   mapsLink: "https://share.google/NPgGrU7A1guC9Wydy",
