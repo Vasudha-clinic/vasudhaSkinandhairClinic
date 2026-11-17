@@ -183,6 +183,7 @@ def _enquiry_email_html(data: dict) -> str:
         ("Service interested in", data.get("service") or "-"),
         ("Preferred date", data.get("preferred_date") or "-"),
         ("Preferred time", data.get("preferred_time") or "-"),
+        ("Preferred session", data.get("preferred_session") or "-"),
         ("Message", data.get("message") or "-"),
         ("Received at", data.get("created_at", "-")),
     ]
@@ -270,7 +271,10 @@ class EnquiryIn(BaseModel):
     service: str = Field(default="General Consultation", max_length=120)
     preferred_date: Optional[str] = Field(default=None, max_length=40)
     preferred_time: Optional[str] = Field(default=None, max_length=40)
+    preferred_session: Optional[str] = Field(default=None, max_length=60)
     message: Optional[str] = Field(default=None, max_length=2000)
+    consent: Optional[bool] = False
+    source: Optional[str] = Field(default=None, max_length=100)
 
 
 class EnquiryStatusIn(BaseModel):
@@ -307,20 +311,35 @@ async def get_services():
     return services
 
 
+PHONE_RE = re.compile(r"^(\+91|0)?[6-9]\d{9}$")
+ALLOWED_SESSIONS = {"Morning: 11:00 AM to 2:00 PM", "Evening: 5:30 PM to 8:30 PM"}
+
+
 @api_router.post("/enquiries")
 async def create_enquiry(input: EnquiryIn):
     now = datetime.now(timezone.utc)
+    mobile = re.sub(r"[\s\-]", "", input.mobile.strip())
+    if not PHONE_RE.match(mobile):
+        raise HTTPException(status_code=422, detail="Please enter a valid Indian mobile number")
+    preferred_session = (input.preferred_session or "").strip() or None
+    if preferred_session and preferred_session not in ALLOWED_SESSIONS:
+        raise HTTPException(status_code=422, detail="Invalid consultation session")
+    if input.type == "appointment" and not input.consent:
+        raise HTTPException(status_code=422, detail="Consent is required to request an appointment")
     doc = {
         "id": str(uuid.uuid4()),
         "type": input.type,
         "name": input.name.strip(),
-        "mobile": input.mobile.strip(),
+        "mobile": mobile,
         "email": (input.email or None),
         "service": input.service.strip(),
         "preferred_date": (input.preferred_date or None),
         "preferred_time": (input.preferred_time or None),
+        "preferred_session": preferred_session,
         "message": (input.message or "").strip() or None,
-        "status": "new",
+        "consent": bool(input.consent),
+        "source": (input.source or "Website").strip()[:100],
+        "status": "Pending" if input.type == "appointment" else "new",
         "emailed": False,
         "created_at": now.isoformat(),
     }
@@ -459,8 +478,7 @@ SEED_SERVICES = [
     {"name": "Acne & Pimple Treatment", "description": "Medical evaluation and treatment for acne, pimples and oil-prone skin, tailored to your skin type to clear breakouts and prevent scarring.", "image": "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200&auto=format&fit=crop", "order": 1},
     {"name": "Hair Fall & Hair Loss Treatment", "description": "Diagnosis and medically proven treatment for hair fall, thinning and hair-loss conditions, helping you regain stronger, healthier hair.", "image": "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200&auto=format&fit=crop", "order": 2},
     {"name": "Pigmentation & Dark Spots", "description": "Treatment for melasma, tanning, dark spots and uneven skin tone to restore clear, even-toned and radiant skin.", "image": "https://images.unsplash.com/photo-1643684391140-c5056cfd3436?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200&auto=format&fit=crop", "order": 3},
-    {"name": "Laser Hair Removal", "description": "Safe and effective laser hair reduction performed under dermatologist supervision for long-lasting smooth, hair-free skin.", "image": "https://images.unsplash.com/photo-1700760933574-9f0f4ea9aa3b?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200&auto=format&fit=crop", "order": 4},
-    {"name": "Chemical Peels", "description": "Medical-grade peels that gently exfoliate and renew dull, rough or blemish-prone skin for a fresh, healthy glow.", "image": "https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200&auto=format&fit=crop", "order": 5},
+    {"name": "Chemical Peels", "description": "Medical-grade peels that gently exfoliate and renew dull, rough or blemish-prone skin for a fresh, healthy glow.", "image": "https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200&auto=format&fit=crop", "order": 4},
     {"name": "Anti-Ageing & Skin Rejuvenation", "description": "Advanced rejuvenation treatments including botox and skin-renewal procedures to soften fine lines and restore youthful skin.", "image": "https://images.unsplash.com/photo-1670201203208-055d6d79db4a?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200&auto=format&fit=crop", "order": 6},
     {"name": "PRP & GFC Hair Therapy", "description": "Regenerative growth-factor therapies that stimulate natural hair growth and improve hair density in thinning areas.", "image": "https://images.unsplash.com/photo-1564141696939-9eb6e957ccfc?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200&auto=format&fit=crop", "order": 7},
     {"name": "Skin Allergy & Eczema Care", "description": "Diagnosis and long-term management of eczema, allergies, rashes and other chronic skin conditions for lasting relief.", "image": "https://images.unsplash.com/photo-1693004927824-f2623bbedc8b?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200&auto=format&fit=crop", "order": 8},
@@ -490,11 +508,18 @@ async def seed_services():
         logger.info("Services seeded")
 
 
+async def cleanup_removed_services():
+    result = await db.services.delete_many({"name": {"$regex": "laser", "$options": "i"}})
+    if result.deleted_count:
+        logger.info(f"Removed {result.deleted_count} laser service record(s) per clinic request")
+
+
 @app.on_event("startup")
 async def startup():
     app.state.index_task = asyncio.create_task(ensure_indexes())
     await seed_admin()
     await seed_services()
+    await cleanup_removed_services()
 
 
 @app.on_event("shutdown")

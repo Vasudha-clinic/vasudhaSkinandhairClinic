@@ -1,12 +1,14 @@
-import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
+import { useAppointmentModal } from "@/components/AppointmentModal";
 
 export default function ServiceCard({ service, index = 0 }) {
+  const { openModal } = useAppointmentModal();
   return (
-    <Link
-      to={`/book?service=${encodeURIComponent(service.name)}`}
+    <button
+      type="button"
+      onClick={() => openModal(service.name)}
       data-testid={`service-card-${index}`}
-      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-sand bg-white transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-gold/50 hover:shadow-xl hover:shadow-ink/5"
+      className="group flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-3xl border border-sand bg-white text-left transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-gold/50 hover:shadow-xl hover:shadow-ink/5"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-sand/40">
         <img
@@ -27,6 +29,6 @@ export default function ServiceCard({ service, index = 0 }) {
           <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
         </span>
       </div>
-    </Link>
+    </button>
   );
 }

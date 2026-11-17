@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import { useAppointmentModal } from "@/components/AppointmentModal";
 import Seo from "@/components/Seo";
 import { Reveal, FadeIn, EASE } from "@/components/Reveal";
 import ServiceCard from "@/components/ServiceCard";
@@ -7,13 +7,15 @@ import { useServices } from "@/lib/api";
 
 export default function Services() {
   const { data: services = [], isLoading } = useServices();
+  const { openModal } = useAppointmentModal();
   const spans = ["lg:col-span-7", "lg:col-span-5", "lg:col-span-5", "lg:col-span-7"];
+  const spanFor = (i) => (i === services.length - 1 && services.length % 2 === 1 ? "lg:col-span-12" : spans[i % 4]);
 
   return (
     <>
       <Seo
         title="Skin & Hair Treatments — Vasudha Skin & Hair Clinic"
-        description="Explore dermatology treatments at Vasudha Skin and Hair Clinic, Visakhapatnam — acne care, hair-loss therapy, pigmentation treatment, laser hair removal, chemical peels, PRP & GFC and more."
+        description="Explore dermatology treatments at Vasudha Skin and Hair Clinic, Visakhapatnam — acne care, hair-loss therapy, pigmentation treatment, chemical peels, PRP & GFC and more."
       />
       <section className="container-x pb-10 pt-28 lg:pt-36">
         <FadeIn>
@@ -42,7 +44,7 @@ export default function Services() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.7, delay: 0.04 * (i % 2), ease: EASE }}
-                className={spans[i % 4]}
+                className={spanFor(i)}
               >
                 <ServiceCard service={s} index={i} />
               </motion.div>
@@ -63,9 +65,9 @@ export default function Services() {
               Book a consultation with Dr. Vasudha Varada — she will examine your skin or hair concern and
               recommend the right course of treatment.
             </p>
-            <Link to="/book" data-testid="services-book-consultation-button" className="btn-primary mt-8">
+            <button type="button" onClick={() => openModal()} data-testid="services-book-consultation-button" className="btn-primary btn-glow mt-8">
               Book a Consultation
-            </Link>
+            </button>
           </div>
         </Reveal>
       </section>

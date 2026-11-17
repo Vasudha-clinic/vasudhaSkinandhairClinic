@@ -6,6 +6,7 @@ import { Toaster } from "sonner";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
+import { AppointmentModalProvider } from "@/components/AppointmentModal";
 import Home from "@/pages/Home";
 import About from "@/pages/About";
 import Services from "@/pages/Services";
@@ -40,6 +41,7 @@ function SmoothScroll() {
   useEffect(() => {
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const lenis = new Lenis({ duration: 1.15, smoothWheel: true });
+    window.__lenis = lenis;
     let raf;
     const loop = (t) => {
       lenis.raf(t);
@@ -49,6 +51,7 @@ function SmoothScroll() {
     return () => {
       cancelAnimationFrame(raf);
       lenis.destroy();
+      window.__lenis = null;
     };
   }, []);
   return null;
@@ -93,9 +96,11 @@ export default function App() {
     <HelmetProvider>
       <ErrorBoundary>
         <BrowserRouter>
-          <SmoothScroll />
-          <Shell />
-          <Toaster position="top-center" richColors />
+          <AppointmentModalProvider>
+            <SmoothScroll />
+            <Shell />
+            <Toaster position="top-center" richColors />
+          </AppointmentModalProvider>
         </BrowserRouter>
       </ErrorBoundary>
     </HelmetProvider>

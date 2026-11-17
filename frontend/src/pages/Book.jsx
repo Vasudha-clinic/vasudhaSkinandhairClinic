@@ -1,7 +1,7 @@
 import { Phone, ClipboardList, CalendarCheck, Bell } from "lucide-react";
 import Seo from "@/components/Seo";
 import { Reveal, FadeIn } from "@/components/Reveal";
-import EnquiryForm from "@/components/EnquiryForm";
+import AppointmentForm from "@/components/AppointmentForm";
 import { SITE } from "@/lib/siteConfig";
 
 const STEPS = [
@@ -46,8 +46,10 @@ export default function Book() {
                   ))}
                 </ul>
                 <div className="mt-8 border-t border-sage/20 pt-6">
-                  <p className="text-sm text-smoke">Prefer to talk first?</p>
-                  <a href={SITE.phoneHref} data-testid="book-phone-link" className="mt-2 block font-serif text-2xl text-ink transition-colors hover:text-coral">
+                  <p className="text-sm text-smoke">Consultation Hours</p>
+                  <p className="mt-2 text-sm font-semibold leading-relaxed text-ink">11:00 AM to 2:00 PM and 5:30 PM to 8:30 PM</p>
+                  <p className="mt-4 text-sm text-smoke">Prefer to talk first?</p>
+                  <a href={SITE.phoneHref} data-testid="book-phone-link" className="mt-1 block font-serif text-2xl text-ink transition-colors hover:text-coral">
                     {SITE.phoneDisplay}
                   </a>
                 </div>
@@ -56,7 +58,9 @@ export default function Book() {
           </div>
           <div className="lg:col-span-8">
             <Reveal delay={0.08}>
-              <EnquiryForm type="appointment" />
+              <div className="rounded-3xl border border-sand bg-white p-6 sm:p-8">
+                <AppointmentForm />
+              </div>
             </Reveal>
           </div>
         </div>

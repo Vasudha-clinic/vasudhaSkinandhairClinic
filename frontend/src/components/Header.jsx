@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X, Phone } from "lucide-react";
 import { SITE } from "@/lib/siteConfig";
+import { useAppointmentModal } from "@/components/AppointmentModal";
 
 const NAV = [
   { to: "/", label: "Home" },
@@ -33,6 +34,7 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
+  const { openModal } = useAppointmentModal();
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -75,13 +77,14 @@ export default function Header() {
             <Phone className="h-4 w-4 text-sage" />
             {SITE.phoneDisplay}
           </a>
-          <Link
-            to="/book"
+          <button
+            type="button"
+            onClick={() => openModal()}
             data-testid="header-book-appointment-button"
-            className="hidden rounded-full bg-coral px-5 py-2.5 text-sm font-semibold text-white transition-[background-color,transform,box-shadow] duration-200 hover:bg-coral-dark hover:shadow-lg hover:shadow-coral/25 sm:inline-block"
+            className="btn-glow hidden rounded-full bg-coral px-5 py-2.5 text-sm font-semibold text-white transition-[background-color,transform,box-shadow] duration-200 hover:bg-coral-dark hover:shadow-lg hover:shadow-coral/25 sm:inline-block"
           >
             Book an Appointment
-          </Link>
+          </button>
           <button
             type="button"
             data-testid="mobile-menu-toggle"
@@ -117,13 +120,17 @@ export default function Header() {
                   {n.label}
                 </NavLink>
               ))}
-              <Link
-                to="/book"
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  openModal();
+                }}
                 data-testid="mobile-book-appointment-button"
-                className="mt-2 rounded-full bg-coral px-5 py-3 text-center text-sm font-semibold text-white"
+                className="btn-glow mt-2 rounded-full bg-coral px-5 py-3 text-center text-sm font-semibold text-white"
               >
                 Book an Appointment
-              </Link>
+              </button>
             </div>
           </motion.nav>
         )}

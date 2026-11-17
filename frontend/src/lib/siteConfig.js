@@ -15,11 +15,13 @@ export const SITE = {
     "https://wa.me/917842737710?text=Hello%20Vasudha%20Skin%20%26%20Hair%20Clinic%2C%20I%20would%20like%20to%20book%20an%20appointment.",
   email: "vasudhavarada@gmail.com",
   instagram: "https://www.instagram.com/vasudha_skin_and_hair_clinic",
-  facebook: null,
+  facebook: "https://www.facebook.com/p/Vasudha-Skin-and-Hair-clinic-61582451735640/",
+  mapsLink: "https://share.google/NPgGrU7A1guC9Wydy",
   mapsEmbed: "https://maps.google.com/maps?q=17.7481451,83.2599816&z=17&output=embed",
-  mapsLink:
-    "https://www.google.com/maps/place/VASUDHA+SKIN+AND+HAIR+CLINIC/@17.7481451,83.2599816,17z/data=!3m1!4b1!4m6!3m5!1s0x3a395d1612e46f7d:0x73cc37d52be82b91!8m2!3d17.7481451!4d83.2599816",
+  hoursLine: "Consultation Hours: 11:00 AM to 2:00 PM and 5:30 PM to 8:30 PM",
 };
+
+export const SESSIONS = ["Morning: 11:00 AM to 2:00 PM", "Evening: 5:30 PM to 8:30 PM"];
 
 export const DOCTOR = {
   name: "Dr. Vasudha Varada",
@@ -38,7 +40,6 @@ export const IMG = {
 export const MARQUEE_ITEMS = [
   "Acne & Pimple Care",
   "Hair Fall Treatments",
-  "Laser Hair Removal",
   "Chemical Peels",
   "Anti-Ageing",
   "PRP & GFC Hair Therapy",

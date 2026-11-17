@@ -1,4 +1,4 @@
-import { MapPin, Phone, Mail, Clock, ExternalLink } from "lucide-react";
+import { MapPin, Phone, Mail, Clock, Navigation, Globe } from "lucide-react";
 import Seo from "@/components/Seo";
 import { Reveal, FadeIn } from "@/components/Reveal";
 import EnquiryForm from "@/components/EnquiryForm";
@@ -32,6 +32,10 @@ export default function Contact() {
                     <MapPin className="mt-0.5 h-4.5 w-4.5 shrink-0 text-sage" />
                     <span className="leading-relaxed text-ink">{SITE.addressOneLine}</span>
                   </li>
+                  <li className="flex gap-3.5">
+                    <Clock className="mt-0.5 h-4.5 w-4.5 shrink-0 text-sage" />
+                    <span className="leading-relaxed text-ink">{SITE.hoursLine}</span>
+                  </li>
                   <li>
                     <a href={SITE.phoneHref} data-testid="contact-phone-link" className="flex gap-3.5 text-ink transition-colors hover:text-coral">
                       <Phone className="mt-0.5 h-4.5 w-4.5 shrink-0 text-sage" />
@@ -44,19 +48,12 @@ export default function Contact() {
                       {SITE.email}
                     </a>
                   </li>
-                  <li className="flex gap-3.5">
-                    <Clock className="mt-0.5 h-4.5 w-4.5 shrink-0 text-sage" />
-                    <span className="leading-relaxed text-ink">
-                      Consultation hours
-                      <span className="block text-smoke">To be updated — please call to confirm timings.</span>
-                    </span>
-                  </li>
                 </ul>
                 <div className="mt-7 flex flex-wrap gap-3">
                   <a
                     href={SITE.whatsapp}
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="noopener noreferrer external"
                     data-testid="contact-whatsapp-button"
                     className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
                   >
@@ -65,11 +62,20 @@ export default function Contact() {
                   <a
                     href={SITE.mapsLink}
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="noopener noreferrer external"
                     data-testid="contact-directions-button"
                     className="inline-flex items-center gap-2 rounded-full border border-sand px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-coral hover:text-coral"
                   >
-                    Get Directions <ExternalLink className="h-3.5 w-3.5" />
+                    <Navigation className="h-3.5 w-3.5" /> Get Directions
+                  </a>
+                  <a
+                    href={SITE.mapsLink}
+                    target="_blank"
+                    rel="noopener noreferrer external"
+                    data-testid="contact-profile-button"
+                    className="inline-flex items-center gap-2 rounded-full border border-sand px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-coral hover:text-coral"
+                  >
+                    <Globe className="h-3.5 w-3.5" /> View Google Business Profile
                   </a>
                 </div>
               </div>

@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
 import { GraduationCap, Briefcase, ScrollText, Award, ArrowRight } from "lucide-react";
+import { useAppointmentModal } from "@/components/AppointmentModal";
 import Seo from "@/components/Seo";
 import { Reveal, FadeIn } from "@/components/Reveal";
 import { DOCTOR } from "@/lib/siteConfig";
@@ -22,7 +22,6 @@ const EXPERTISE = [
   "PRP therapy",
   "Chemical peels",
   "Botox",
-  "Laser therapy",
   "Dermatosurgery & biopsies",
 ];
 
@@ -34,6 +33,7 @@ const ACHIEVEMENTS = [
 ];
 
 export default function About() {
+  const { openModal } = useAppointmentModal();
   return (
     <>
       <Seo
@@ -93,7 +93,7 @@ export default function About() {
                 <p>
                   Her practice spans clinical and cosmetic dermatology — diagnosing and treating a wide range
                   of skin, hair and nail conditions, and performing procedures such as PRP therapy, chemical
-                  peels, botox, laser therapy and minor dermatosurgery. She believes in thorough skin
+                  peels, botox and minor dermatosurgery. She believes in thorough skin
                   examinations, accurate diagnosis and treatment plans that are tailored to each patient.
                 </p>
               </div>
@@ -174,9 +174,9 @@ export default function About() {
               with what actually works."
             </p>
             <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-smoke">— {DOCTOR.name}</p>
-            <Link to="/book" data-testid="about-book-button" className="btn-primary mt-9">
+            <button type="button" onClick={() => openModal()} data-testid="about-book-button" className="btn-primary btn-glow mt-9">
               Book a Consultation <ArrowRight className="h-4 w-4" />
-            </Link>
+            </button>
           </Reveal>
         </div>
       </section>

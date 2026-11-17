@@ -6,12 +6,13 @@ import { ArrowRight, Award, Stethoscope, Sparkles, HeartHandshake, ShieldCheck, 
 import Seo from "@/components/Seo";
 import { Reveal, MaskedLine, Rise, EASE } from "@/components/Reveal";
 import ServiceCard from "@/components/ServiceCard";
-import EnquiryForm from "@/components/EnquiryForm";
+import { useAppointmentModal } from "@/components/AppointmentModal";
 import { WhatsAppIcon } from "@/components/WhatsAppFloat";
 import { SITE, DOCTOR, IMG, MARQUEE_ITEMS } from "@/lib/siteConfig";
 import { useServices } from "@/lib/api";
 
 function Hero() {
+  const { openModal } = useAppointmentModal();
   const ref = useRef(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const imgY = useTransform(scrollYProgress, [0, 1], [0, 64]);
@@ -38,9 +39,9 @@ function Hero() {
           </Rise>
           <Rise delay={0.55}>
             <div className="mt-9 flex flex-wrap items-center gap-4">
-              <Link to="/book" data-testid="hero-book-appointment-button" className="btn-primary">
+              <button type="button" onClick={() => openModal()} data-testid="hero-book-appointment-button" className="btn-primary btn-glow">
                 Book an Appointment <ArrowRight className="h-4 w-4" />
-              </Link>
+              </button>
               <a
                 href={SITE.whatsapp}
                 target="_blank"
@@ -202,7 +203,7 @@ function ServicesPreview() {
 const HIGHLIGHTS = [
   { icon: Award, title: "Expert Dermatologist", text: "Qualified M.D. (Dermatology) specialist with consultant experience across Kochi, Bengaluru and Vijayawada." },
   { icon: Stethoscope, title: "Comprehensive Care", text: "Diagnosis and treatment for skin, hair and nail concerns — medical, procedural and cosmetic." },
-  { icon: Sparkles, title: "Advanced Procedures", text: "Lasers, chemical peels, PRP therapy, botox and minor dermatosurgery performed with care." },
+  { icon: Sparkles, title: "Advanced Procedures", text: "Chemical peels, PRP therapy, botox and minor dermatosurgery performed with care." },
   { icon: HeartHandshake, title: "Patient-First Approach", text: "Personalised plans, clear guidance and comfortable, hygienic care at every visit." },
 ];
 
@@ -233,6 +234,7 @@ function Highlights() {
 }
 
 function AppointmentCTA() {
+  const { openModal } = useAppointmentModal();
   return (
     <section className="container-x pb-24 pt-4 lg:pb-32" id="appointment">
       <Reveal>
@@ -266,7 +268,16 @@ function AppointmentCTA() {
                 </a>
               </div>
             </div>
-            <EnquiryForm type="appointment" />
+            <div className="flex flex-col items-center justify-center gap-4 rounded-3xl border border-ivory/15 bg-white/5 p-8 text-center sm:p-10" data-testid="appointment-panel-card">
+              <p className="font-serif text-3xl text-ivory">Consultation Hours</p>
+              <p className="text-sm leading-relaxed text-ivory/75">11:00 AM to 2:00 PM and 5:30 PM to 8:30 PM</p>
+              <button type="button" onClick={() => openModal()} data-testid="appointment-panel-book-button" className="btn-glow btn-primary mt-1 w-full sm:w-auto">
+                Book an Appointment
+              </button>
+              <p className="text-xs leading-relaxed text-ivory/55">
+                Prefer to talk first? Call or WhatsApp us — the clinic will help you pick a slot.
+              </p>
+            </div>
           </div>
         </div>
       </Reveal>
@@ -279,7 +290,7 @@ export default function Home() {
     <>
       <Seo
         title="Vasudha Skin & Hair Clinic — Dermatologist in Visakhapatnam"
-        description="Trusted dermatology clinic in Muralinagar, Visakhapatnam. Acne, hair loss, pigmentation, laser and aesthetic treatments by Dr. Vasudha Varada, M.D. (Dermatology). Book an appointment today."
+        description="Trusted dermatology clinic in Muralinagar, Visakhapatnam. Acne, hair loss, pigmentation and aesthetic treatments by Dr. Vasudha Varada, M.D. (Dermatology). Book an appointment today."
       />
       <Hero />
       <Ticker />

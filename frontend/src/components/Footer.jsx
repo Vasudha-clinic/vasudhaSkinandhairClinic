@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Clock, Mail, MapPin, Navigation, Phone } from "lucide-react";
 import { SITE } from "@/lib/siteConfig";
 import { Logo } from "./Header";
+import { useAppointmentModal } from "@/components/AppointmentModal";
 
 const QUICK = [
   { to: "/", label: "Home" },
@@ -47,6 +48,7 @@ const MailBrand = () => (
 );
 
 export default function Footer() {
+  const { openModal } = useAppointmentModal();
   return (
     <footer className="bg-ink text-ivory/80">
       <div className="container-x grid gap-12 py-16 md:grid-cols-12 lg:py-20">
@@ -68,15 +70,13 @@ export default function Footer() {
               <InstagramBrand />
             </a>
             <a
-              href={SITE.facebook || "#"}
-              target={SITE.facebook ? "_blank" : undefined}
-              rel="noopener noreferrer"
-              aria-label={SITE.facebook ? "Facebook page" : "Facebook page — link coming soon"}
-              title={SITE.facebook ? "Facebook" : "Facebook — link to be added"}
+              href={SITE.facebook}
+              target="_blank"
+              rel="noopener noreferrer external"
+              aria-label="Vasudha Skin and Hair Clinic on Facebook."
+              title="Vasudha Skin and Hair Clinic on Facebook"
               data-testid="footer-facebook-link"
-              className={`inline-flex transition-transform duration-200 hover:-translate-y-0.5 ${
-                SITE.facebook ? "" : "cursor-default opacity-50"
-              }`}
+              className="inline-flex transition-transform duration-200 hover:-translate-y-0.5"
             >
               <FacebookBrand />
             </a>
@@ -96,9 +96,20 @@ export default function Footer() {
           <ul className="mt-5 space-y-3 text-sm">
             {QUICK.map((q) => (
               <li key={q.to}>
-                <Link to={q.to} data-testid={`footer-link-${q.label.toLowerCase().replace(/\s/g, "-")}`} className="transition-colors duration-200 hover:text-gold">
-                  {q.label}
-                </Link>
+                {q.to === "/book" ? (
+                  <button
+                    type="button"
+                    onClick={() => openModal()}
+                    data-testid="footer-link-book-an-appointment"
+                    className="cursor-pointer transition-colors duration-200 hover:text-gold"
+                  >
+                    Book an Appointment
+                  </button>
+                ) : (
+                  <Link to={q.to} data-testid={`footer-link-${q.label.toLowerCase().replace(/\s/g, "-")}`} className="transition-colors duration-200 hover:text-gold">
+                    {q.label}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
@@ -110,6 +121,16 @@ export default function Footer() {
             <li className="flex gap-3">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-sage" />
               <span className="leading-relaxed">{SITE.addressOneLine}</span>
+            </li>
+            <li className="flex gap-3">
+              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-sage" />
+              <span className="leading-relaxed">{SITE.hoursLine}</span>
+            </li>
+            <li>
+              <a href={SITE.mapsLink} target="_blank" rel="noopener noreferrer external" data-testid="footer-directions-link" className="inline-flex items-center gap-2 transition-colors hover:text-gold">
+                <Navigation className="h-4 w-4 shrink-0 text-sage" />
+                Get Directions
+              </a>
             </li>
             <li>
               <a href={SITE.phoneHref} data-testid="footer-phone-link" className="flex gap-3 transition-colors hover:text-gold">

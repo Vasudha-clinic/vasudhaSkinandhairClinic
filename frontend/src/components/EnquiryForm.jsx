@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, formatApiError, useServices } from "@/lib/api";
 import { toast } from "sonner";
 
-const TIME_SLOTS = ["Morning (9 AM - 12 PM)", "Afternoon (12 PM - 4 PM)", "Evening (4 PM - 8 PM)"];
+const TIME_SLOTS = ["Morning: 11:00 AM to 2:00 PM", "Evening: 5:30 PM to 8:30 PM"];
 
 export default function EnquiryForm({ type = "enquiry" }) {
   const isAppointment = type === "appointment";

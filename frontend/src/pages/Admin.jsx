@@ -97,7 +97,7 @@ function Enquiries() {
                   <Badge className={q.type === "appointment" ? "bg-coral-soft text-coral-dark hover:bg-coral-soft" : "bg-sage-soft text-sage-dark hover:bg-sage-soft"}>
                     {q.type === "appointment" ? "Appointment" : "Enquiry"}
                   </Badge>
-                  {q.status === "reviewed" && <Badge variant="outline">Reviewed</Badge>}
+                  {q.status !== "new" && <Badge variant="outline">{q.status === "reviewed" ? "Reviewed" : q.status}</Badge>}
                 </div>
                 <p className="mt-1.5 text-sm text-smoke">
                   <a href={`tel:${q.mobile}`} className="font-medium text-ink hover:text-coral">{q.mobile}</a>
@@ -106,7 +106,7 @@ function Enquiries() {
                   {new Date(q.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
                 </p>
               </div>
-              {q.status === "new" && (
+              {q.status !== "reviewed" && (
                 <Button size="sm" data-testid={`admin-review-button-${q.id}`} onClick={() => markReviewed(q.id)} className="rounded-full bg-ink text-white hover:bg-ink/80">
                   Mark reviewed
                 </Button>
@@ -115,6 +115,8 @@ function Enquiries() {
             <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-sm text-smoke">
               <span><MessageSquare className="mr-1.5 inline h-4 w-4 text-sage" />{q.service}</span>
               {q.preferred_date && <span><CalendarDays className="mr-1.5 inline h-4 w-4 text-sage" />{q.preferred_date} {q.preferred_time || ""}</span>}
+              {q.preferred_session && <span><CalendarDays className="mr-1.5 inline h-4 w-4 text-sage" />{q.preferred_session}</span>}
+              {q.source && <span className="text-xs text-ivory/60 bg-ink/70 rounded-full px-2.5 py-1">{q.source}</span>}
               {q.emailed && <span className="text-xs font-semibold uppercase tracking-wide text-sage-dark">Emailed to clinic</span>}
             </div>
             {q.message && <p className="mt-3 rounded-2xl bg-ivory p-4 text-sm leading-relaxed text-ink">{q.message}</p>}
