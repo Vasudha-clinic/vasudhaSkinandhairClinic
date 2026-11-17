@@ -32,9 +32,9 @@ export const DOCTOR = {
 };
 
 export const IMG = {
-  hero: "https://images.pexels.com/photos/16571735/pexels-photo-16571735.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  hero: "https://images.pexels.com/photos/7108396/pexels-photo-7108396.jpeg?auto=compress&cs=tinysrgb&w=1400",
   aboutPreview:
-    "https://images.unsplash.com/photo-1759262151080-e05ba1c6294f?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200&auto=format&fit=crop",
+    "https://images.unsplash.com/photo-1762625570087-6d98fca29531?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200&auto=format&fit=crop",
 };
 
 export const MARQUEE_ITEMS = [

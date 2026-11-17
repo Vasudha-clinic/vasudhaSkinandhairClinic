@@ -43,6 +43,7 @@ Build a complete, functional, multi-page dermatology clinic website for Vasudha 
 - Brand system: ivory/white base, coral #E8785A, sage #6B8E7B, gold #C5A880; Cormorant Garamond + Manrope.
 - Update 1 (same day): refreshed logo asset, white header background, About-clinic image swapped to a clinic consultation photo, NMC-aligned Privacy Policy and Terms & Conditions pages (linked in header nav, mobile menu and footer), hero copy separators cleaned.
 - Update 2 (2026-11-17): reusable appointment popup modal (auto-shows once per session 5s after entry, sessionStorage suppression, consent checkbox, inline validation, focus trap, scroll lock, Escape/backdrop/red-X close); all Book CTAs (header, mobile menu, hero, service cards, services/about CTAs, home panel, footer) open the same modal; appointments saved to the existing enquiries collection (status Pending, source "Website appointment popup", preferred_session, consent); laser treatments removed from DB, seeds, marquee, copy and meta; verified Google share link on Get Directions + View Google Business Profile CTAs; Facebook page linked; consultation hours displayed on Contact, footer, Book page and home panel.
+- Update 3 (same day): hero image swapped to a simple, realistic clinic examination room; About-the-Clinic image swapped to a clean clinic waiting-room interior; About page doctor photo replaced with the updated desk portrait (optimized 190KB, centre-cropped in the arch frame).
 
 ## Backlog
 - P0: Facebook page link (placeholder in footer); consultation hours (placeholder on Contact).

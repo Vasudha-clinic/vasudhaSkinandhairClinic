@@ -42,6 +42,11 @@ export function AppointmentModalProvider({ children }) {
     }
     if (pathname.startsWith("/admin")) return;
     timer = setTimeout(() => {
+      try {
+        if (sessionStorage.getItem(SESSION_KEY)) return;
+      } catch {
+        // ignore
+      }
       setOpen(true);
       try {
         sessionStorage.setItem(SESSION_KEY, "1");
