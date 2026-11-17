@@ -161,6 +161,17 @@ export default function Footer() {
           </div>
         </div>
       </div>
+
+      <div className="border-t border-ivory/5">
+        <div className="container-x flex flex-col items-center justify-center py-5 pb-20 text-center sm:pb-5" data-testid="footer-credit">
+          <p className="text-[11px] tracking-wide text-ivory/35">
+            Website Designed &amp; Developed by{" "}
+            <span className="font-medium text-ivory/50 transition-colors duration-200 hover:text-gold">
+              Digitalnyne Growth Studio
+            </span>
+          </p>
+        </div>
+      </div>
     </footer>
   );
 }
