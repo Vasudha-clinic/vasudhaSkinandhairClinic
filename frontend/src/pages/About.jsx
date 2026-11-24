@@ -1,5 +1,8 @@
-import { GraduationCap, Briefcase, ScrollText, Award, ArrowRight, Stethoscope, Sparkles, Scissors } from "lucide-react";
+import { useState } from "react";
+import { GraduationCap, Briefcase, ScrollText, Award, ArrowRight } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useAppointmentModal } from "@/components/AppointmentModal";
+import { useServices } from "@/lib/api";
 import Seo from "@/components/Seo";
 import { Reveal, FadeIn } from "@/components/Reveal";
 import { DOCTOR, EXPERTISE_CATEGORIES } from "@/lib/siteConfig";
@@ -34,6 +37,30 @@ const ACHIEVEMENTS = [
 
 export default function About() {
   const { openModal } = useAppointmentModal();
+  const { data: services = [] } = useServices();
+  const [activeTab, setActiveTab] = useState("medical");
+  const advancedItems = services
+    .filter((s) => !["Acne & Pimple Treatment", "Hair Fall & Hair Loss Treatment", "Chemical Peels", "PRP & GFC Hair Therapy", "Skin Allergy & Eczema Care"].includes(s.name))
+    .map((s) => ({ name: s.name, desc: s.description }));
+  const tabs = [
+    { key: "medical", label: "Medical Dermatology", tagline: "Effective, evidence-based care for long-term skin health.", items: EXPERTISE_CATEGORIES[0].items },
+    {
+      key: "cosmetic",
+      label: "Cosmetic Dermatology",
+      tagline: "Subtle, natural enhancement — never overdone.",
+      items: [
+        { name: "Anti-Wrinkle Injectables", desc: "Precise, conservative dosing that softens lines while keeping expression natural." },
+        { name: "Dermal Fillers", desc: "Structural restoration of cheeks, lips and jawline using premium hyaluronic fillers." },
+        { name: "Skin Boosters & Profhilo", desc: "Injectable hydration that improves skin quality, glow and elasticity from within." },
+        { name: "Medical-Grade Peels", desc: "Customised chemical peels for glow, pigmentation, texture and early signs of ageing." },
+        { name: "Microneedling & RF", desc: "Collagen induction with radiofrequency for scars, pores and skin tightening." },
+        { name: "HydraFacial & Medi-Facials", desc: "Physician-supervised deep cleansing and infusion protocols for instant radiance." },
+      ],
+    },
+    { key: "hair", label: "Hair & Scalp", tagline: "Thicker, healthier hair — starting with the right diagnosis.", items: EXPERTISE_CATEGORIES[2].items },
+    { key: "advanced", label: "Laser & Advanced", tagline: "Advanced technology, used only where it truly helps.", items: advancedItems },
+  ];
+  const activeTabData = tabs.find((t) => t.key === activeTab) || tabs[0];
   return (
     <>
       <Seo
@@ -121,32 +148,61 @@ export default function About() {
             Our Areas of Expertise.
           </h2>
         </Reveal>
-        <div className="mt-12 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-          {EXPERTISE_CATEGORIES.map((cat, i) => (
-            <Reveal key={cat.title} delay={0.06 * i}>
-              <div
-                className="h-full rounded-3xl border border-sand bg-white p-8 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-ink/5"
-                data-testid={`expertise-card-${i}`}
-              >
-                <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-soft text-sage-dark">
-                  <cat.icon className="h-5 w-5" />
-                </span>
-                <h3 className="mt-5 font-serif text-2xl text-ink">{cat.title}</h3>
-                <ul className="mt-5 space-y-3.5">
-                  {cat.items.map((item) => (
-                    <li key={item.name} className="flex items-start gap-3">
-                      <span className="mt-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
-                      <div>
-                        <p className="text-sm font-semibold leading-snug text-ink">{item.name}</p>
-                        <p className="mt-0.5 text-xs leading-relaxed text-smoke">{item.desc}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Reveal>
+        <div className="mt-10 flex flex-wrap gap-3" role="tablist" aria-label="Treatment categories">
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              data-testid={`about-tab-${tab.key}`}
+              className={`rounded-full px-6 py-3 text-sm font-semibold transition-colors duration-300 ${
+                activeTab === tab.key
+                  ? "bg-sage-dark text-white shadow-md"
+                  : "border border-sand bg-white text-ink hover:border-sage"
+              }`}
+            >
+              {tab.label}
+            </button>
           ))}
         </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25 }}
+          >
+            <p className="mt-9 font-serif text-xl italic text-ink/80 sm:text-2xl" data-testid="about-tab-tagline">
+              {activeTabData.tagline}
+            </p>
+            <div className="mt-6 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+              {activeTabData.items.map((t, i) => (
+                <div
+                  key={t.name}
+                  className="group flex h-full flex-col rounded-2xl border border-sand bg-white p-7 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-ink/5"
+                  data-testid={`about-treatment-card-${i}`}
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <h3 className="font-serif text-2xl leading-snug text-ink">{t.name}</h3>
+                    <span className="font-serif text-xl italic text-gold/70">{String(i + 1).padStart(2, "0")}</span>
+                  </div>
+                  <p className="mt-2.5 flex-1 text-sm leading-relaxed text-smoke">{t.desc}</p>
+                  <button
+                    type="button"
+                    onClick={() => openModal(t.name)}
+                    data-testid={`about-treatment-enquire-${i}`}
+                    className="mt-6 inline-flex items-center gap-2 self-start text-sm font-semibold text-ink transition-colors duration-200 hover:text-coral"
+                  >
+                    Enquire <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </section>
 
       <section className="bg-white py-20 lg:py-28">

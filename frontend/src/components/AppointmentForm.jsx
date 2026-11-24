@@ -29,8 +29,9 @@ export default function AppointmentForm({ defaultConcern = "", onDone }) {
 
   const concerns = useMemo(() => {
     const names = services.map((s) => s.name);
+    if (defaultConcern && !names.includes(defaultConcern)) names.unshift(defaultConcern);
     return names.includes("General Consultation") ? names : [...names, "General Consultation"];
-  }, [services]);
+  }, [services, defaultConcern]);
 
   const set = (k) => (e) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
