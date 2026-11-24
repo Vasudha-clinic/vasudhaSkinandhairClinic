@@ -72,20 +72,32 @@ export default function Services() {
             {items.map((t, i) => (
               <div
                 key={t.name}
-                className="group flex h-full flex-col rounded-2xl border border-sand bg-white p-7 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-ink/5"
+                className="group flex h-full flex-col overflow-hidden rounded-2xl border border-sand bg-white transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-ink/5"
                 data-testid={`treatment-card-${i}`}
               >
-                <span className="font-serif text-3xl italic leading-none text-gold/70">{String(i + 1).padStart(2, "0")}</span>
-                <h3 className="mt-4 font-serif text-xl leading-snug text-ink">{t.name}</h3>
-                <p className="mt-2.5 flex-1 text-sm leading-relaxed text-smoke">{t.desc}</p>
-                <button
-                  type="button"
-                  onClick={() => openModal(t.name)}
-                  data-testid={`treatment-enquire-${i}`}
-                  className="mt-6 inline-flex items-center gap-2 self-start text-sm font-semibold text-coral transition-colors duration-200 hover:text-coral-dark"
-                >
-                  Enquire <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                </button>
+                <div className="relative h-44 overflow-hidden">
+                  <img
+                    src={t.img}
+                    alt={t.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <span className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1 font-serif text-sm italic text-ink/80 backdrop-blur-sm">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="font-serif text-xl leading-snug text-ink">{t.name}</h3>
+                  <p className="mt-2.5 flex-1 text-sm leading-relaxed text-smoke">{t.desc}</p>
+                  <button
+                    type="button"
+                    onClick={() => openModal(t.name)}
+                    data-testid={`treatment-enquire-${i}`}
+                    className="mt-5 inline-flex items-center gap-2 self-start text-sm font-semibold text-coral transition-colors duration-200 hover:text-coral-dark"
+                  >
+                    Enquire <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  </button>
+                </div>
               </div>
             ))}
           </motion.div>

@@ -63,3 +63,9 @@ Build a complete, functional, multi-page dermatology clinic website for Vasudha 
 - "Microneedling & RF" renamed to "Microneedling"; all radiofrequency copy removed.
 - Header: active pill (#D97732, white text) now applies to Home, About, Services, Contact Us on desktop and mobile.
 - Verified: no laser/RF/Dermal Filler references anywhere in frontend src/index.html; no mobile overflow-x.
+
+## 2026-11-24 — Services cards with images
+- Added a photo to every treatment card on the Services page (14 Pexels images, all verified 200 + loaded in browser).
+- Cards restyled photo-led: image top (h-44, hover zoom), serial number overlaid as white pill on image — distinct from About's text-only cards.
+- img field added to EXPERTISE_CATEGORIES in siteConfig.js; About ignores it (unchanged).
+- Verified: 6/6 medical images loaded, no broken images, no mobile overflow-x.
