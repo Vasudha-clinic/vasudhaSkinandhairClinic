@@ -69,3 +69,9 @@ Build a complete, functional, multi-page dermatology clinic website for Vasudha 
 - Cards restyled photo-led: image top (h-44, hover zoom), serial number overlaid as white pill on image — distinct from About's text-only cards.
 - img field added to EXPERTISE_CATEGORIES in siteConfig.js; About ignores it (unchanged).
 - Verified: 6/6 medical images loaded, no broken images, no mobile overflow-x.
+
+## 2026-11-24 — Services page: six highlighted treatments
+- Services.jsx replaced tab browser with a single grid of 6 clinic-highlighted services: Chemical Peels, Anti-Ageing Care, PRP & GFC Hair Therapy, Acne & Pimple Care, Pigmentation Correction, Hair Fall Treatments.
+- Each card: image top + serial pill, name, one-line info, Enquire → (prefills appointment modal).
+- About page tabbed expertise section untouched.
+- Verified: 6/6 images loaded, 0 tabs remaining, no mobile overflow-x.

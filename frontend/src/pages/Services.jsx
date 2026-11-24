@@ -1,24 +1,20 @@
-import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { useAppointmentModal } from "@/components/AppointmentModal";
 import Seo from "@/components/Seo";
 import { Reveal, FadeIn } from "@/components/Reveal";
-import { useServices } from "@/lib/api";
-import { EXPERTISE_CATEGORIES } from "@/lib/siteConfig";
 
-const TABS = [
-  { key: "medical", label: "Medical Dermatology" },
-  { key: "cosmetic", label: "Cosmetic Dermatology" },
-  { key: "hair", label: "Hair & Scalp" },
+const HIGHLIGHTED_SERVICES = [
+  { name: "Chemical Peels", desc: "Professional peels that brighten dull skin, fade marks and smooth rough texture.", img: "https://images.pexels.com/photos/10600175/pexels-photo-10600175.jpeg?auto=compress&cs=tinysrgb&w=800" },
+  { name: "Anti-Ageing Care", desc: "Safe treatments that soften fine lines and keep your skin looking naturally youthful.", img: "https://images.pexels.com/photos/7581575/pexels-photo-7581575.jpeg?auto=compress&cs=tinysrgb&w=800" },
+  { name: "PRP & GFC Hair Therapy", desc: "Growth-factor therapy using your own blood to strengthen and regrow thinning hair.", img: "https://images.pexels.com/photos/38595833/pexels-photo-38595833.jpeg?auto=compress&cs=tinysrgb&w=800" },
+  { name: "Acne & Pimple Care", desc: "Medical treatment for active acne and breakouts to calm and clear your skin.", img: "https://images.pexels.com/photos/5701545/pexels-photo-5701545.jpeg?auto=compress&cs=tinysrgb&w=800" },
+  { name: "Pigmentation Correction", desc: "Targeted care for dark spots, uneven tone and tanning for clearer, brighter skin.", img: "https://images.pexels.com/photos/7446669/pexels-photo-7446669.jpeg?auto=compress&cs=tinysrgb&w=800" },
+  { name: "Hair Fall Treatments", desc: "A proper diagnosis of your hair fall, followed by a treatment plan that actually works.", img: "https://images.pexels.com/photos/28994388/pexels-photo-28994388.jpeg?auto=compress&cs=tinysrgb&w=800" },
 ];
 
 export default function Services() {
   const { openModal } = useAppointmentModal();
-  const [active, setActive] = useState("medical");
-
-  const activeTab = TABS.find((t) => t.key === active);
-  const items = EXPERTISE_CATEGORIES.find((c) => c.title === activeTab.label).items;
+  const items = HIGHLIGHTED_SERVICES;
 
   return (
     <>
@@ -34,41 +30,13 @@ export default function Services() {
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-smoke">
             Every treatment at Vasudha Skin and Hair Clinic begins with a proper consultation and a plan
-            tailored to your skin. Pick a category below and enquire to get started.
+            tailored to your skin. Explore our most requested treatments below and enquire to get started.
           </p>
         </FadeIn>
       </section>
 
       <section className="container-x pb-24 lg:pb-32">
-        <div className="flex flex-wrap gap-3" role="tablist" aria-label="Treatment categories">
-          {TABS.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={active === tab.key}
-              onClick={() => setActive(tab.key)}
-              data-testid={`treatment-tab-${tab.key}`}
-              className={`rounded-full px-6 py-3 text-sm font-semibold transition-colors duration-300 ${
-                active === tab.key
-                  ? "bg-sage-dark text-white shadow-md"
-                  : "border border-sand bg-white text-ink hover:border-sage"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={active}
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.25 }}
-            className="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-3"
-          >
+        <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((t, i) => (
               <div
                 key={t.name}
@@ -100,8 +68,7 @@ export default function Services() {
                 </div>
               </div>
             ))}
-          </motion.div>
-        </AnimatePresence>
+        </div>
 
         <Reveal>
           <div className="mt-16 rounded-[2.5rem] bg-sage-soft px-8 py-12 text-center sm:px-12">
