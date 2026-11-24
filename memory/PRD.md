@@ -47,6 +47,7 @@ Build a complete, functional, multi-page dermatology clinic website for Vasudha 
 - Update 4 (2026-11-17): clinic email updated to vasudhaskinclinic@gmail.com everywhere public (contact page, footer, Privacy/Terms, JSON-LD, llms.txt); About-page doctor photo background replaced with a clean clinic consultation room via AI image editing (face and identity preserved).
 - Update 5 (2026-11-17): "Our Dermatology Expertise" subsection added to the About page (three cards: Medical Dermatology, Cosmetic Dermatology, Hair & Scalp Treatments with icons and treatment lists); Home navigation item highlighted with a burnt-orange (#E88A32) ribbon and white text on desktop and mobile menus.
 - Update 6 (same day): expertise cards upgraded — every treatment now has a short patient-friendly description under its name; section retitled "Specialized Dermatology Treatments / Our Areas of Expertise"; Home ribbon recoloured to #D97732.
+- Update 7 (same day): Services page rebuilt as tab-based treatment browser (Medical Dermatology, Cosmetic Dermatology, Hair & Scalp, Laser & Advanced) with numbered cards, per-treatment descriptions and "Enquire →" opening the appointment popup pre-filled; Laser & Advanced tab is fed dynamically by the existing services database (currently Pigmentation & Dark Spots and Anti-Ageing & Skin Rejuvenation — no invented procedures); category data single-sourced in siteConfig and shared with the About page.
 
 ## Backlog
 - P0: Facebook page link (placeholder in footer); consultation hours (placeholder on Contact).

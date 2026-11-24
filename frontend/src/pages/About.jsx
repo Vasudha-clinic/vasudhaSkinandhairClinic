@@ -2,7 +2,7 @@ import { GraduationCap, Briefcase, ScrollText, Award, ArrowRight, Stethoscope, S
 import { useAppointmentModal } from "@/components/AppointmentModal";
 import Seo from "@/components/Seo";
 import { Reveal, FadeIn } from "@/components/Reveal";
-import { DOCTOR } from "@/lib/siteConfig";
+import { DOCTOR, EXPERTISE_CATEGORIES } from "@/lib/siteConfig";
 
 const EDUCATION = [
   { degree: "M.B.B.S.", place: "Andhra Medical College, Visakhapatnam", year: "2013" },
@@ -30,41 +30,6 @@ const ACHIEVEMENTS = [
   "Oral paper presentation on childhood leprosy at the Andhra Pradesh State Dermatology Conference.",
   "Poster presentation at Dermacon 2015, Mangalore.",
   "Publication: Vukkadala ND, Kishore JCKLP, Varada V. Clinical, bacteriological and histopathological profile of childhood leprosy. J. Evolution Med. Dent. Sci. 2017;6(24):2042–2045.",
-];
-
-const EXPERTISE_CATEGORIES = [
-  {
-    icon: Stethoscope,
-    title: "Medical Dermatology",
-    items: [
-      { name: "Acne & Rosacea Care", desc: "Medical treatment for active acne, breakouts and facial redness to calm and clear your skin." },
-      { name: "Eczema & Allergy Management", desc: "Lasting relief for eczema, rashes and skin allergies with care plans made for your skin." },
-      { name: "Vitiligo & Pigment Disorders", desc: "Careful diagnosis and treatment for vitiligo and uneven skin pigmentation." },
-      { name: "Mole & Skin Screening", desc: "Full-body mole checks and early skin-cancer screening for complete peace of mind." },
-      { name: "Nail & Fungal Disorders", desc: "Treatment for nail fungus, infections and nail changes caused by skin conditions." },
-      { name: "Pediatric Dermatology", desc: "Gentle, child-friendly care for common baby and childhood skin concerns." },
-    ],
-  },
-  {
-    icon: Sparkles,
-    title: "Cosmetic Dermatology",
-    items: [
-      { name: "Anti-Wrinkle Injectables", desc: "Safe injectables that soften fine lines and wrinkles for a naturally rested look." },
-      { name: "Medical-Grade Peels", desc: "Professional peels that brighten dull skin, fade marks and smooth rough texture." },
-      { name: "Microneedling", desc: "Collagen-boosting micro-treatment that improves skin texture, scars and open pores." },
-      { name: "HydraFacial & Medi-Facials", desc: "Deep-cleansing, hydrating facials for an instant healthy glow with no downtime." },
-    ],
-  },
-  {
-    icon: Scissors,
-    title: "Hair & Scalp",
-    items: [
-      { name: "Hair Loss Consultation", desc: "A thorough diagnosis of your hair loss to find the cause before treating it." },
-      { name: "PRP Hair Therapy", desc: "Growth-factor therapy using your own blood to strengthen and regrow thinning hair." },
-      { name: "Alopecia Areata Care", desc: "Medical care for patchy hair loss that calms the immune attack and supports regrowth." },
-      { name: "Scalp Disorders", desc: "Effective treatment for dandruff, psoriasis, itching and other stubborn scalp conditions." },
-    ],
-  },
 ];
 
 export default function About() {

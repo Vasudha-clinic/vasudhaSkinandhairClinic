@@ -21,7 +21,44 @@ export const SITE = {
   hoursLine: "Consultation Hours: 11:00 AM to 2:00 PM and 5:30 PM to 8:30 PM",
 };
 
+import { Sparkles, Scissors, Stethoscope } from "lucide-react";
+
 export const SESSIONS = ["Morning: 11:00 AM to 2:00 PM", "Evening: 5:30 PM to 8:30 PM"];
+
+export const EXPERTISE_CATEGORIES = [
+  {
+    icon: Stethoscope,
+    title: "Medical Dermatology",
+    items: [
+      { name: "Acne & Rosacea Care", desc: "Medical treatment for active acne, breakouts and facial redness to calm and clear your skin." },
+      { name: "Eczema & Allergy Management", desc: "Lasting relief for eczema, rashes and skin allergies with care plans made for your skin." },
+      { name: "Vitiligo & Pigment Disorders", desc: "Careful diagnosis and treatment for vitiligo and uneven skin pigmentation." },
+      { name: "Mole & Skin Screening", desc: "Full-body mole checks and early skin-cancer screening for complete peace of mind." },
+      { name: "Nail & Fungal Disorders", desc: "Treatment for nail fungus, infections and nail changes caused by skin conditions." },
+      { name: "Pediatric Dermatology", desc: "Gentle, child-friendly care for common baby and childhood skin concerns." },
+    ],
+  },
+  {
+    icon: Sparkles,
+    title: "Cosmetic Dermatology",
+    items: [
+      { name: "Anti-Wrinkle Injectables", desc: "Safe injectables that soften fine lines and wrinkles for a naturally rested look." },
+      { name: "Medical-Grade Peels", desc: "Professional peels that brighten dull skin, fade marks and smooth rough texture." },
+      { name: "Microneedling", desc: "Collagen-boosting micro-treatment that improves skin texture, scars and open pores." },
+      { name: "HydraFacial & Medi-Facials", desc: "Deep-cleansing, hydrating facials for an instant healthy glow with no downtime." },
+    ],
+  },
+  {
+    icon: Scissors,
+    title: "Hair & Scalp",
+    items: [
+      { name: "Hair Loss Consultation", desc: "A thorough diagnosis of your hair loss to find the cause before treating it." },
+      { name: "PRP Hair Therapy", desc: "Growth-factor therapy using your own blood to strengthen and regrow thinning hair." },
+      { name: "Alopecia Areata Care", desc: "Medical care for patchy hair loss that calms the immune attack and supports regrowth." },
+      { name: "Scalp Disorders", desc: "Effective treatment for dandruff, psoriasis, itching and other stubborn scalp conditions." },
+    ],
+  },
+];
 
 export const DOCTOR = {
   name: "Dr. Vasudha Varada",
