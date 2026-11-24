@@ -152,7 +152,7 @@ export default function About() {
               data-testid={`about-tab-${tab.key}`}
               className={`rounded-full px-6 py-3 text-sm font-semibold transition-colors duration-300 ${
                 activeTab === tab.key
-                  ? "bg-sage-dark text-white shadow-md"
+                  ? "bg-[#D97732] text-white shadow-md"
                   : "border border-sand bg-white text-ink hover:border-sage"
               }`}
             >

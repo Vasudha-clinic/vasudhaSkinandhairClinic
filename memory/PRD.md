@@ -75,3 +75,7 @@ Build a complete, functional, multi-page dermatology clinic website for Vasudha 
 - Each card: image top + serial pill, name, one-line info, Enquire → (prefills appointment modal).
 - About page tabbed expertise section untouched.
 - Verified: 6/6 images loaded, 0 tabs remaining, no mobile overflow-x.
+
+## 2026-11-24 — About treatment tabs: orange
+- Active category tab pill in About treatments section changed from sage-dark to warm orange #D97732 (white text) for all three categories.
+- Verified visually: Medical active tab orange, others white outline; cards unchanged.
