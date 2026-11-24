@@ -36,17 +36,34 @@ const EXPERTISE_CATEGORIES = [
   {
     icon: Stethoscope,
     title: "Medical Dermatology",
-    items: ["Acne & Rosacea Care", "Eczema & Allergy Management", "Vitiligo & Pigment Disorders", "Mole & Skin Screening", "Nail & Fungal Disorders", "Pediatric Dermatology"],
+    items: [
+      { name: "Acne & Rosacea Care", desc: "Medical treatment for active acne, breakouts and facial redness to calm and clear your skin." },
+      { name: "Eczema & Allergy Management", desc: "Lasting relief for eczema, rashes and skin allergies with care plans made for your skin." },
+      { name: "Vitiligo & Pigment Disorders", desc: "Careful diagnosis and treatment for vitiligo and uneven skin pigmentation." },
+      { name: "Mole & Skin Screening", desc: "Full-body mole checks and early skin-cancer screening for complete peace of mind." },
+      { name: "Nail & Fungal Disorders", desc: "Treatment for nail fungus, infections and nail changes caused by skin conditions." },
+      { name: "Pediatric Dermatology", desc: "Gentle, child-friendly care for common baby and childhood skin concerns." },
+    ],
   },
   {
     icon: Sparkles,
     title: "Cosmetic Dermatology",
-    items: ["Anti-Wrinkle Injectables", "Medical-Grade Peels", "Microneedling", "HydraFacial & Medi-Facials"],
+    items: [
+      { name: "Anti-Wrinkle Injectables", desc: "Safe injectables that soften fine lines and wrinkles for a naturally rested look." },
+      { name: "Medical-Grade Peels", desc: "Professional peels that brighten dull skin, fade marks and smooth rough texture." },
+      { name: "Microneedling", desc: "Collagen-boosting micro-treatment that improves skin texture, scars and open pores." },
+      { name: "HydraFacial & Medi-Facials", desc: "Deep-cleansing, hydrating facials for an instant healthy glow with no downtime." },
+    ],
   },
   {
     icon: Scissors,
-    title: "Hair & Scalp Treatments",
-    items: ["Hair Loss Consultation", "PRP Hair Therapy", "Alopecia Areata Care", "Scalp Disorders"],
+    title: "Hair & Scalp",
+    items: [
+      { name: "Hair Loss Consultation", desc: "A thorough diagnosis of your hair loss to find the cause before treating it." },
+      { name: "PRP Hair Therapy", desc: "Growth-factor therapy using your own blood to strengthen and regrow thinning hair." },
+      { name: "Alopecia Areata Care", desc: "Medical care for patchy hair loss that calms the immune attack and supports regrowth." },
+      { name: "Scalp Disorders", desc: "Effective treatment for dandruff, psoriasis, itching and other stubborn scalp conditions." },
+    ],
   },
 ];
 
@@ -201,9 +218,9 @@ export default function About() {
 
       <section className="container-x pb-20 lg:pb-28">
         <Reveal>
-          <p className="eyebrow">Our Dermatology Expertise</p>
+          <p className="eyebrow">Specialized Dermatology Treatments</p>
           <h2 className="mt-4 max-w-2xl font-serif text-4xl leading-tight tracking-tight text-ink sm:text-5xl">
-            Specialist treatments, tailored to you.
+            Our Areas of Expertise.
           </h2>
         </Reveal>
         <div className="mt-12 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
@@ -217,11 +234,14 @@ export default function About() {
                   <cat.icon className="h-5 w-5" />
                 </span>
                 <h3 className="mt-5 font-serif text-2xl text-ink">{cat.title}</h3>
-                <ul className="mt-5 space-y-3">
+                <ul className="mt-5 space-y-3.5">
                   {cat.items.map((item) => (
-                    <li key={item} className="flex items-start gap-3 text-sm leading-relaxed text-smoke">
+                    <li key={item.name} className="flex items-start gap-3">
                       <span className="mt-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
-                      {item}
+                      <div>
+                        <p className="text-sm font-semibold leading-snug text-ink">{item.name}</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-smoke">{item.desc}</p>
+                      </div>
                     </li>
                   ))}
                 </ul>
