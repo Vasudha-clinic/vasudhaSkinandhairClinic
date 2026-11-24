@@ -2,7 +2,6 @@ import { useState } from "react";
 import { GraduationCap, Briefcase, ScrollText, Award, ArrowRight } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAppointmentModal } from "@/components/AppointmentModal";
-import { useServices } from "@/lib/api";
 import Seo from "@/components/Seo";
 import { Reveal, FadeIn } from "@/components/Reveal";
 import { DOCTOR, EXPERTISE_CATEGORIES } from "@/lib/siteConfig";
@@ -37,11 +36,7 @@ const ACHIEVEMENTS = [
 
 export default function About() {
   const { openModal } = useAppointmentModal();
-  const { data: services = [] } = useServices();
   const [activeTab, setActiveTab] = useState("medical");
-  const advancedItems = services
-    .filter((s) => !["Acne & Pimple Treatment", "Hair Fall & Hair Loss Treatment", "Chemical Peels", "PRP & GFC Hair Therapy", "Skin Allergy & Eczema Care"].includes(s.name))
-    .map((s) => ({ name: s.name, desc: s.description }));
   const tabs = [
     { key: "medical", label: "Medical Dermatology", tagline: "Effective, evidence-based care for long-term skin health.", items: EXPERTISE_CATEGORIES[0].items },
     {
@@ -50,15 +45,13 @@ export default function About() {
       tagline: "Subtle, natural enhancement — never overdone.",
       items: [
         { name: "Anti-Wrinkle Injectables", desc: "Precise, conservative dosing that softens lines while keeping expression natural." },
-        { name: "Dermal Fillers", desc: "Structural restoration of cheeks, lips and jawline using premium hyaluronic fillers." },
         { name: "Skin Boosters & Profhilo", desc: "Injectable hydration that improves skin quality, glow and elasticity from within." },
         { name: "Medical-Grade Peels", desc: "Customised chemical peels for glow, pigmentation, texture and early signs of ageing." },
-        { name: "Microneedling & RF", desc: "Collagen induction with radiofrequency for scars, pores and skin tightening." },
+        { name: "Microneedling", desc: "Collagen-boosting micro-treatment that improves skin texture, scars and open pores." },
         { name: "HydraFacial & Medi-Facials", desc: "Physician-supervised deep cleansing and infusion protocols for instant radiance." },
       ],
     },
     { key: "hair", label: "Hair & Scalp", tagline: "Thicker, healthier hair — starting with the right diagnosis.", items: EXPERTISE_CATEGORIES[2].items },
-    { key: "advanced", label: "Laser & Advanced", tagline: "Advanced technology, used only where it truly helps.", items: advancedItems },
   ];
   const activeTabData = tabs.find((t) => t.key === activeTab) || tabs[0];
   return (

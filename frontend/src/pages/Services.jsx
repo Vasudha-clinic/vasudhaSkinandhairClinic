@@ -11,29 +11,14 @@ const TABS = [
   { key: "medical", label: "Medical Dermatology" },
   { key: "cosmetic", label: "Cosmetic Dermatology" },
   { key: "hair", label: "Hair & Scalp" },
-  { key: "advanced", label: "Laser & Advanced" },
-];
-
-const CATEGORISED_DB_SERVICES = [
-  "Acne & Pimple Treatment",
-  "Hair Fall & Hair Loss Treatment",
-  "Chemical Peels",
-  "PRP & GFC Hair Therapy",
-  "Skin Allergy & Eczema Care",
 ];
 
 export default function Services() {
   const { openModal } = useAppointmentModal();
-  const { data: services = [] } = useServices();
   const [active, setActive] = useState("medical");
 
   const activeTab = TABS.find((t) => t.key === active);
-  const items =
-    activeTab.key === "advanced"
-      ? services
-          .filter((s) => !CATEGORISED_DB_SERVICES.includes(s.name))
-          .map((s) => ({ name: s.name, desc: s.description }))
-      : EXPERTISE_CATEGORIES.find((c) => c.title === activeTab.label).items;
+  const items = EXPERTISE_CATEGORIES.find((c) => c.title === activeTab.label).items;
 
   return (
     <>

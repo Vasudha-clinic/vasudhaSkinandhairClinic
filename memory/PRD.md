@@ -56,3 +56,10 @@ Build a complete, functional, multi-page dermatology clinic website for Vasudha 
 
 ## Credentials
 - Admin: vasudhavarada@gmail.com / VasudhaClinic@2025 (see /app/memory/test_credentials.md)
+
+## 2026-11-24 — Treatment cleanup + header nav highlight
+- Removed "Laser & Advanced" tab from Services.jsx and About.jsx (incl. DB-fed advanced items logic); only 3 tabs remain: Medical, Cosmetic, Hair & Scalp.
+- Removed "Dermal Fillers" from Cosmetic (About + shared siteConfig).
+- "Microneedling & RF" renamed to "Microneedling"; all radiofrequency copy removed.
+- Header: active pill (#D97732, white text) now applies to Home, About, Services, Contact Us on desktop and mobile.
+- Verified: no laser/RF/Dermal Filler references anywhere in frontend src/index.html; no mobile overflow-x.

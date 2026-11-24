@@ -58,14 +58,11 @@ export default function Header() {
               key={n.to}
               to={n.to}
               data-testid={`nav-link-${n.label.toLowerCase().replace(/\s/g, "-")}`}
-              className={({ isActive }) => {
-                if (n.to === "/" && isActive) {
-                  return "rounded-full bg-[#D97732] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-[#c26826] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97732]/40";
-                }
-                return `relative text-sm font-medium transition-colors duration-200 after:absolute after:-bottom-1.5 after:left-0 after:h-px after:bg-coral after:transition-all after:duration-300 ${
-                  isActive ? "text-ink after:w-full" : "text-smoke hover:text-ink after:w-0"
-                }`;
-              }}
+              className={({ isActive }) =>
+                isActive
+                  ? "rounded-full bg-[#D97732] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-[#c26826] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97732]/40"
+                  : "relative text-sm font-medium transition-colors duration-200 after:absolute after:-bottom-1.5 after:left-0 after:h-px after:bg-coral after:transition-all after:duration-300 after:w-0 text-smoke hover:text-ink"
+              }
             >
               {n.label}
             </NavLink>
@@ -117,9 +114,9 @@ export default function Header() {
                   to={n.to}
                   data-testid={`mobile-nav-link-${n.label.toLowerCase().replace(/\s/g, "-")}`}
                   className={({ isActive }) =>
-                    n.to === "/" && isActive
+                    isActive
                       ? "rounded-2xl bg-[#D97732] px-4 py-3 text-base font-semibold text-white"
-                      : `rounded-xl px-4 py-3 text-base font-medium ${isActive ? "bg-coral-soft text-coral-dark" : "text-ink hover:bg-white"}`
+                      : "rounded-xl px-4 py-3 text-base font-medium text-ink hover:bg-white"
                   }
                 >
                   {n.label}
