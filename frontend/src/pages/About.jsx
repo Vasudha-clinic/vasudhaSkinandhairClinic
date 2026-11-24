@@ -1,4 +1,4 @@
-import { GraduationCap, Briefcase, ScrollText, Award, ArrowRight } from "lucide-react";
+import { GraduationCap, Briefcase, ScrollText, Award, ArrowRight, Stethoscope, Sparkles, Scissors } from "lucide-react";
 import { useAppointmentModal } from "@/components/AppointmentModal";
 import Seo from "@/components/Seo";
 import { Reveal, FadeIn } from "@/components/Reveal";
@@ -30,6 +30,24 @@ const ACHIEVEMENTS = [
   "Oral paper presentation on childhood leprosy at the Andhra Pradesh State Dermatology Conference.",
   "Poster presentation at Dermacon 2015, Mangalore.",
   "Publication: Vukkadala ND, Kishore JCKLP, Varada V. Clinical, bacteriological and histopathological profile of childhood leprosy. J. Evolution Med. Dent. Sci. 2017;6(24):2042–2045.",
+];
+
+const EXPERTISE_CATEGORIES = [
+  {
+    icon: Stethoscope,
+    title: "Medical Dermatology",
+    items: ["Acne & Rosacea Care", "Eczema & Allergy Management", "Vitiligo & Pigment Disorders", "Mole & Skin Screening", "Nail & Fungal Disorders", "Pediatric Dermatology"],
+  },
+  {
+    icon: Sparkles,
+    title: "Cosmetic Dermatology",
+    items: ["Anti-Wrinkle Injectables", "Medical-Grade Peels", "Microneedling", "HydraFacial & Medi-Facials"],
+  },
+  {
+    icon: Scissors,
+    title: "Hair & Scalp Treatments",
+    items: ["Hair Loss Consultation", "PRP Hair Therapy", "Alopecia Areata Care", "Scalp Disorders"],
+  },
 ];
 
 export default function About() {
@@ -178,6 +196,38 @@ export default function About() {
               Book a Consultation <ArrowRight className="h-4 w-4" />
             </button>
           </Reveal>
+        </div>
+      </section>
+
+      <section className="container-x pb-20 lg:pb-28">
+        <Reveal>
+          <p className="eyebrow">Our Dermatology Expertise</p>
+          <h2 className="mt-4 max-w-2xl font-serif text-4xl leading-tight tracking-tight text-ink sm:text-5xl">
+            Specialist treatments, tailored to you.
+          </h2>
+        </Reveal>
+        <div className="mt-12 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+          {EXPERTISE_CATEGORIES.map((cat, i) => (
+            <Reveal key={cat.title} delay={0.06 * i}>
+              <div
+                className="h-full rounded-3xl border border-sand bg-white p-8 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-ink/5"
+                data-testid={`expertise-card-${i}`}
+              >
+                <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-soft text-sage-dark">
+                  <cat.icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-5 font-serif text-2xl text-ink">{cat.title}</h3>
+                <ul className="mt-5 space-y-3">
+                  {cat.items.map((item) => (
+                    <li key={item} className="flex items-start gap-3 text-sm leading-relaxed text-smoke">
+                      <span className="mt-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Reveal>
+          ))}
         </div>
       </section>
     </>

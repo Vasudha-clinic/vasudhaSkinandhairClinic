@@ -58,11 +58,14 @@ export default function Header() {
               key={n.to}
               to={n.to}
               data-testid={`nav-link-${n.label.toLowerCase().replace(/\s/g, "-")}`}
-              className={({ isActive }) =>
-                `relative text-sm font-medium transition-colors duration-200 after:absolute after:-bottom-1.5 after:left-0 after:h-px after:bg-coral after:transition-all after:duration-300 ${
+              className={({ isActive }) => {
+                if (n.to === "/" && isActive) {
+                  return "rounded-full bg-[#E88A32] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-[#d97a28] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E88A32]/40";
+                }
+                return `relative text-sm font-medium transition-colors duration-200 after:absolute after:-bottom-1.5 after:left-0 after:h-px after:bg-coral after:transition-all after:duration-300 ${
                   isActive ? "text-ink after:w-full" : "text-smoke hover:text-ink after:w-0"
-                }`
-              }
+                }`;
+              }}
             >
               {n.label}
             </NavLink>
@@ -114,7 +117,9 @@ export default function Header() {
                   to={n.to}
                   data-testid={`mobile-nav-link-${n.label.toLowerCase().replace(/\s/g, "-")}`}
                   className={({ isActive }) =>
-                    `rounded-xl px-4 py-3 text-base font-medium ${isActive ? "bg-coral-soft text-coral-dark" : "text-ink hover:bg-white"}`
+                    n.to === "/" && isActive
+                      ? "rounded-2xl bg-[#E88A32] px-4 py-3 text-base font-semibold text-white"
+                      : `rounded-xl px-4 py-3 text-base font-medium ${isActive ? "bg-coral-soft text-coral-dark" : "text-ink hover:bg-white"}`
                   }
                 >
                   {n.label}
