@@ -1,0 +1,48 @@
+{
+  "summary": "End-to-end verified the now-LIVE Supabase pipeline. Backend: 15/15 regression + 12/12 new E2E tests pass (27/27 total). Every scenario from the review request confirmed via direct asyncpg queries: appointment POST creates exactly ONE row with status='Pending' and correctly mapped fields; same submission_id on the second POST returns duplicated:true + the SAME id (idempotency via ON CONFLICT partial index works); enquiry POST creates exactly ONE row with status='New'; one email_notifications row per submission with status='sent' (Resend proxy returns 202 Accepted for both alerts); duplicate appointment produces NO duplicate notification row; _alert_subject / _alert_email_html produce the exact required subjects, include reference_id + IST time + 'Supabase dashboard', and contain NONE of the payload PII; RLS is ON for all three tables and anon/authenticated have ZERO grants + ZERO policies; marking the appointment notification 'retrying'/attempts=4 does NOT remove the appointment row (failure resilience). Frontend: /book (desktop 1440x900) submits successfully and shows 'Appointment request received' (NOT 'booked'); /contact submits and shows the correct enquiry confirmation ('Thank you, <name>! Your enquiry has been received...'); home '/' Book an Appointment modal opens on mobile 390x844; DB confirmed both rows saved with correct statuses. Regression: GET /api/services 200, admin login 200, GET /api/admin/enquiries 200. Rate limiter still trips at >5/5min with friendly 429. All qa-/TEST_ data cleaned; final counts appointments=0, enquiries=0, email_notifications=0.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "Emergent email proxy (external)", "issue": "Observed intermittent 429 'email rate limit exceeded' from https://integrations.emergentagent.com/api/v1/email/send when many alerts fire in quick succession (visible during initial E2E run). Background retry/backoff logic exists and recovered on the second run. Not a product bug but worth noting for high-volume bursts."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AppointmentModal (global)", "issue": "After submitting the EnquiryForm on /contact, the 'Book Your Appointment' modal opens by itself on top of the success confirmation. Reproduced consistently after clicking enquiry-submit-button. Likely an unintended trigger (same key handler or state bleed between forms); confirmation is still rendered beneath and the enquiry does save correctly.", "selector": "[data-testid=\"appointment-modal-title\"]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/book appointment form", "issues": [
+        "Still uses native <select> + native date picker rather than the shadcn Select / Calendar components used elsewhere (carryover from iteration_1)."
+      ]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_e2e_supabase.py",
+    "/app/backend/tests/test_forms_and_regression.py",
+    "/app/test_reports/pytest/e2e_results.xml",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Investigate why submitting the enquiry form on /contact triggers the global AppointmentModal to open on top of the success confirmation.",
+    "(Carryover from iteration_1, low priority) Replace native select + date input in AppointmentForm with shadcn Select + Calendar for visual consistency.",
+    "(Resilience note, not a bug) Consider spacing out alert sends or exponential backoff tuning when the Emergent email proxy returns 429."
+  ],
+  "critical_code_review_comments": [
+    "database.encode_dsn_password correctly percent-encodes the password containing '@' - verified live: DATABASE_URL is injected into the backend process env (via emergent-env-exec wrapper), not written to .env; asyncpg connects successfully.",
+    "ON CONFLICT (submission_id) WHERE submission_id IS NOT NULL DO NOTHING now matches the partial unique index - duplicate POSTs return the same row id (test_appointment_duplicate_returns_same_row passes).",
+    "RLS + zero grants + zero policies on all 3 tables verified directly against pg_class / information_schema.role_table_grants / pg_policies - visitors reaching Supabase with the anon key would be blocked at the privilege layer (real anon-key browser test not possible without the anon key, documented as limitation).",
+    "server.py remains 793 lines - still worth splitting into routers for maintainability (noted in iteration_1).",
+    "Fire-and-forget asyncio.create_task(_deliver_notification(...)) could lose a send if the backend restarts mid-flight; the startup sweep picks up 'pending'/'retrying' rows, which is the correct mitigation - verified the row survives attempts=4+status=retrying."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_e2e_supabase.py (NEW - 12 E2E tests + teardown that scrubs qa-% rows)"
+  ],
+  "success_rate": {"backend": "100% (27/27 across both test files)", "frontend": "100% of tested flows (/book, /contact, mobile home modal all pass)"},
+  "test_credentials": "Admin: vasudhavarada@gmail.com / VasudhaClinic@2025 (from /app/memory/test_credentials.md). Supabase: DATABASE_URL in pod env (never logged).",
+  "seed_data_creation": "None persisted. 2 qa- API submissions (1 appointment posted twice for idempotency + 1 enquiry) + 2 UI submissions (TEST_qa_FE_Appt + TEST_qa_FE_Enq) were made and then DELETED. Final table counts: appointments=0, enquiries=0, email_notifications=0. Two real alert emails were delivered to vasudhaskinclinic@gmail.com via Resend as expected for verification.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Live Supabase integration verified end-to-end this round. Two durable test files: test_forms_and_regression.py (validation + rate limit + regression + idempotency + log hygiene; 15 tests) and test_e2e_supabase.py (DB-level persistence + status + idempotency + notifications + RLS/grants + resilience; 12 tests, pinned to ONE xdist worker because loadscope splits by class and the shared fixture must not run twice or it trips the Emergent email proxy rate limit). DATABASE_URL is NOT in /app/backend/.env - it is injected into the backend process env by /etc/supervisor/emergent-env-exec; pytest also sees it via normal os.environ. If retesting after code changes, wait ~90s between full runs so the Emergent email proxy's rate limit clears; and ALWAYS run the module cleanup block afterwards.",
+  "rca of the issue": "N/A - no functional defects. The one noted UI quirk (enquiry success opens AppointmentModal) is cosmetic and does NOT affect data persistence or the correctness of the confirmation."
+}

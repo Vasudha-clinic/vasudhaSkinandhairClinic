@@ -86,6 +86,11 @@ export default function AppointmentForm({ defaultConcern = "", onDone }) {
       setForm({ ...EMPTY });
       setConsent(false);
       setSubmissionId(newSubmissionId());
+      try {
+        sessionStorage.setItem("vasudha_appt_popup_seen", "1");
+      } catch {
+        // storage unavailable — ignore
+      }
       return data;
     } catch (err) {
       // Keep the entered values and the same submission ID so a retry is safe.

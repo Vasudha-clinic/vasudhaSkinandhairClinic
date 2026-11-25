@@ -9,6 +9,14 @@ export const useAppointmentModal = () => useContext(Ctx);
 
 const SESSION_KEY = "vasudha_appt_popup_seen";
 
+/** True while the visitor is typing or submitting inside a form. */
+const isFormEngaged = () => {
+  const el = document.activeElement;
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON";
+};
+
 export function AppointmentModalProvider({ children }) {
   const [open, setOpen] = useState(false);
   const [concern, setConcern] = useState("");
@@ -47,6 +55,8 @@ export function AppointmentModalProvider({ children }) {
       } catch {
         // ignore
       }
+      // Never interrupt a visitor who is filling in a form or submitting it
+      if (isFormEngaged()) return;
       setOpen(true);
       try {
         sessionStorage.setItem(SESSION_KEY, "1");

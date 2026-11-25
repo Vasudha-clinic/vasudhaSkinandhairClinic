@@ -63,6 +63,11 @@ export default function EnquiryForm({ type = "enquiry" }) {
       const { data } = await api.post("/enquiries", payload);
       setDone({ ...payload, name: form.name, id: data.id });
       setSubmissionId(newSubmissionId());
+      try {
+        sessionStorage.setItem("vasudha_appt_popup_seen", "1");
+      } catch {
+        // storage unavailable — ignore
+      }
     } catch (err) {
       // Values stay in the form so the visitor can retry with the same submission ID.
       toast.error(formatApiError(err));
