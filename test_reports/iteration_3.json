@@ -1,0 +1,22 @@
+{
+  "summary": "Targeted re-verification of the AppointmentModal auto-open race bug fix. All 4 required scenarios passed on the live preview URL: (1) desktop /contact enquiry submit with focus held past the 5s auto-open mark — modal NEVER appeared, enquiry success confirmation visible; (2) mobile 390x844 same scenario — modal NEVER appeared, confirmation visible; (3) regression — on a fresh /, idle for 6.5s, the Book Your Appointment modal did auto-open exactly once, and after closing + reload it did NOT reappear in the same session (sessionStorage flag works); (4) header 'Book an Appointment' button on /about opens the modal instantly. The isFormEngaged() guard and the sessionStorage write in EnquiryForm/AppointmentForm both behave as intended.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "AppointmentModal.jsx isFormEngaged() treats any focused BUTTON as 'form engaged' — this means if the visitor just clicks anywhere on a button (e.g. a nav link rendered as <button>) within 5s of landing, the auto-popup will be suppressed for that page load. Minor behavioural quirk, not a regression of the reported bug; consider narrowing to form controls inside a <form> element if stricter popup delivery is wanted."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100% (4/4 scenarios)"},
+  "test_credentials": "not needed",
+  "seed_data_creation": "2 QA enquiry rows created with submission_id prefix 'qa-' (ids 7ba6bba2-3f2d-4ace-9cf8-9fdcd72624ab, 23cfe6a1-a767-4611-86a9-aa540750af40). Cleaned up after the run via asyncpg + motor. Final counts WHERE submission_id LIKE 'qa-%': public.enquiries=0, public.appointments=0, public.email_notifications=0. Mongo db.enquiries: 2 deleted by id, 0 remaining. No appointment-form submission was sent (not required to reproduce the bug — the modal race was already proven absent on /contact and header button still opens modal on demand).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "AppointmentModal fix verified end-to-end. The sessionStorage key is 'vasudha_appt_popup_seen'='1' — set on modal close, on successful enquiry submit, and on successful appointment submit. isFormEngaged() checks document.activeElement tag against INPUT/SELECT/TEXTAREA/BUTTON. If future tests need to force the auto-popup, clear sessionStorage and ensure activeElement is body/document (e.g. do not keep any focus) for 5s after navigation to any non-/admin route.",
+  "rca of the issue": "Original (iteration_2) bug: the 5s auto-open timer in AppointmentModalProvider fired even while the visitor was mid-way through the Contact Us enquiry form, popping the global booking modal on top of the enquiry success. Fix verified: timer callback now short-circuits when document.activeElement is a form control (isFormEngaged guard), AND both EnquiryForm.jsx + AppointmentForm.jsx write sessionStorage['vasudha_appt_popup_seen']='1' right after a successful POST so the modal cannot auto-open later in the same session. Reproduction steps re-run on 1440x900 and 390x844 both now show modal count = 0 at every checkpoint after submit."
+}
