@@ -79,3 +79,15 @@ Build a complete, functional, multi-page dermatology clinic website for Vasudha 
 ## 2026-11-24 — About treatment tabs: orange
 - Active category tab pill in About treatments section changed from sage-dark to warm orange #D97732 (white text) for all three categories.
 - Verified visually: Medical active tab orange, others white outline; cards unchanged.
+
+## 2026-11-24 — Supabase form backend (in progress — awaiting clinic credential)
+- Both public forms now route through server-side handlers to the clinic's Supabase Postgres:
+  POST /api/appointments -> public.appointments (status 'Pending' forced server-side),
+  POST /api/enquiries -> public.enquiries (status 'New'). Legacy Mongo enquiry endpoint replaced; Mongo mirror row keeps existing admin dashboard working; admin PATCH/dashboard untouched.
+- Idempotency: frontend sends submission_id (crypto.randomUUID per attempt, reused on retry, regenerated after success); unique index on submission_id + ON CONFLICT DO NOTHING -> exactly one row, duplicate returns the original row (no second email).
+- Rate limit: per-IP sliding window 5/5min on both endpoints (429 friendly copy).
+- Email alerts via existing Emergent Resend proxy to ALERT_EMAIL (default vasudhaskinclinic@gmail.com), subjects per spec, body ONLY reference ID + IST time + Supabase dashboard reminder (no PII). Notification tracking in public.email_notifications (status sent/retrying/failed, attempts, stable unique key = submission_id); background retries with backoff + startup sweep; exhausted retries visible to staff in Supabase dashboard; email failure never shown to visitor as submission failure.
+- Security: RLS enabled + all anon/authenticated privileges revoked + all existing policies dropped by migration; backend connects via DATABASE_URL (Supabase transaction pooler, server-side only). No form contents logged (verified).
+- Files: backend/database.py (new), backend/server.py (rewritten form endpoints/notifications), frontend AppointmentForm.jsx + EnquiryForm.jsx (submission id, new endpoints, keep-values-on-failure), /app/supabase/migration_forms.sql (non-destructive, re-runnable).
+- Testing: /app/backend/tests/test_forms_and_regression.py — 14/14 pass; testing agent: 100% frontend flows. Supabase-dependent assertions intentionally expect the designed 503 fail-safe until DATABASE_URL is added.
+- PENDING: DATABASE_URL (Supabase Transaction Pooler URI) not yet provided -> requested via secure card; after it arrives: apply migration_forms.sql, restart, e2e test rows+emails+anon-blocked, flip 2 pytest assertions.

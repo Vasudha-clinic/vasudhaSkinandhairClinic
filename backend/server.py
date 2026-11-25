@@ -384,10 +384,12 @@ async def _supabase_insert_once(table: str, params: dict, unique_key: str = "sub
     cols = list(params.keys())
     col_sql = ", ".join(cols)
     bind_sql = ", ".join(f":{c}" for c in cols)
+    # matches the partial unique index created by the migration
+    conflict_where = f"WHERE {unique_key} IS NOT NULL"
     try:
         async with SessionLocal() as session:
             result = await session.execute(
-                text(f"INSERT INTO public.{table} ({col_sql}) VALUES ({bind_sql}) ON CONFLICT ({unique_key}) DO NOTHING"),
+                text(f"INSERT INTO public.{table} ({col_sql}) VALUES ({bind_sql}) ON CONFLICT ({unique_key}) {conflict_where} DO NOTHING"),
                 params,
             )
             inserted = (result.rowcount or 0) == 1

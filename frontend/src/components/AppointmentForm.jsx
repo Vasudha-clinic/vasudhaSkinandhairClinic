@@ -87,9 +87,13 @@ export default function AppointmentForm({ defaultConcern = "", onDone }) {
       setConsent(false);
       setSubmissionId(newSubmissionId());
       return data;
-    } catch {
+    } catch (err) {
       // Keep the entered values and the same submission ID so a retry is safe.
-      setServerError("We could not submit your request right now. Please try again or contact the clinic directly.");
+      setServerError(
+        err?.response?.status === 429
+          ? "You're sending requests too quickly. Please wait a few minutes and try again."
+          : "We could not submit your request right now. Please try again or contact the clinic directly."
+      );
     } finally {
       setSubmitting(false);
     }

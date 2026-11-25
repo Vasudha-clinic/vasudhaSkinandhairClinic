@@ -12,7 +12,31 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 load_dotenv(Path(__file__).parent / ".env")
 
+from urllib.parse import quote
+
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
+
+
+def encode_dsn_password(url: str) -> str:
+    """Percent-encode the password in a postgres DSN.
+
+    Handles passwords pasted with special characters (e.g. '@') that would
+    otherwise break URI parsing. No-ops for already-encoded URLs.
+    """
+    if "://" not in url or "@" not in url:
+        return url
+    scheme, rest = url.split("://", 1)
+    last_at = rest.rfind("@")
+    userinfo, hostinfo = rest[:last_at], rest[last_at + 1:]
+    if ":" not in userinfo:
+        return url
+    user, password = userinfo.split(":", 1)
+    if "%" in password:
+        return url
+    return f"{scheme}://{user}:{quote(password, safe='')}@{hostinfo}"
+
+
+DATABASE_URL = encode_dsn_password(DATABASE_URL)
 
 engine = None
 SessionLocal = None

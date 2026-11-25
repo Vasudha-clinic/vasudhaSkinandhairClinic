@@ -1,0 +1,43 @@
+{
+  "summary": "Tested the new server-side form flow (appointments + enquiries) plus regression. All 14 pytest cases pass. Frontend verified end-to-end: desktop + mobile render, empty-submit inline validation, valid submission returns 503 with the designed safe message, UI shows the friendly error banner, entered values are retained on failure, and no horizontal overflow on mobile /book and /contact. AppointmentForm success copy correctly reads 'Appointment request received' (no 'booked' string). Rate limiter trips after 5 within 5 min with a friendly 429. Admin login + /admin/enquiries regression works. Backend logs contain no form content or Supabase secrets.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/book appointment form", "issues": [
+        "Native <select> elements are used for 'Primary concern' and 'Preferred session' instead of the shadcn Select component used elsewhere, giving an inconsistent look.",
+        "Date input uses the browser's native date picker instead of the shadcn Calendar/Popover component — looks different per browser/OS."
+      ]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_forms_and_regression.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "(Design nicety, not blocking) Replace the native <select> and <input type=date> inside AppointmentForm with the shadcn Select + Calendar components for a consistent look with the rest of the site.",
+    "When the Supabase DATABASE_URL credential is provided, re-run this same test file — the two 'valid_payload_returns_safe_503' assertions should then be updated to expect 200 with {ok:true,id:...}; everything else should still pass."
+  ],
+  "critical_code_review_comments": [
+    "server.py is 791 lines — consider splitting into routers (auth, admin, public_forms, email) for maintainability.",
+    "_SlidingWindowLimiter is per-process and in-memory; behind multiple workers/pods each pod has its own 5/5min budget. Good enough for a small clinic site but worth documenting.",
+    "_supabase_insert_once uses raw SQL string interpolation for table/unique_key. Values are parameterised (safe), but table/unique_key are internal constants — acceptable, just worth a code comment.",
+    "AppointmentForm.jsx catches all errors with a bare `catch` and shows one generic message; a 429 from the limiter would show the same copy as a 503. Consider branching on err.response?.status === 429 to tell the visitor to wait a few minutes.",
+    "Log hygiene is correctly implemented (only error class names are logged); verified by the test_form_contents_not_in_backend_logs test."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_forms_and_regression.py (new)",
+    "/app/backend/tests/__init__.py (new)"
+  ],
+  "success_rate": {"backend": "100% (14/14)", "frontend": "100% of tested flows"},
+  "test_credentials": "Admin: vasudhavarada@gmail.com / VasudhaClinic@2025 (from /app/memory/test_credentials.md). No Supabase/email creds needed.",
+  "seed_data_creation": "None. Rate-limit test used X-Forwarded-For with a per-test synthetic IP so it never collides with the real visitor bucket. All test payloads prefixed TEST_/smoke-; none persisted because Supabase is intentionally unconfigured (503).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Once DATABASE_URL (Supabase pooler URL) is added to backend/.env and /app/supabase/migration_forms.sql is applied, (1) the two 'valid_payload_returns_safe_503' tests in test_forms_and_regression.py must be flipped to expect 200 with {ok:true,id:...,duplicated:false/true}, (2) add an idempotency test: post the same submission_id twice and assert both return the same id with duplicated:true on the second, (3) verify _queue_notification writes to public.email_notifications and that _deliver_notification is attempted.",
+  "rca of the issue": "N/A — no bugs found. The 503 behaviour is the expected fail-safe while DATABASE_URL is pending."
+}
