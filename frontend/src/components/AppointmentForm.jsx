@@ -18,6 +18,11 @@ const clean = (v) => v.replace(/\s+/g, " ").trim();
 
 const EMPTY = { name: "", phone: "", email: "", concern: "", preferred_date: "", preferred_session: "", message: "" };
 
+const newSubmissionId = () => {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return `sub-${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+};
+
 export default function AppointmentForm({ defaultConcern = "", onDone }) {
   const { data: services = [] } = useServices();
   const [form, setForm] = useState({ ...EMPTY, concern: defaultConcern || "" });
@@ -26,6 +31,9 @@ export default function AppointmentForm({ defaultConcern = "", onDone }) {
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
   const [done, setDone] = useState(false);
+  // Stable per attempt: a retry after a network error reuses the same ID, so the
+  // server can never create a second appointment for the same submission.
+  const [submissionId, setSubmissionId] = useState(newSubmissionId);
 
   const concerns = useMemo(() => {
     const names = services.map((s) => s.name);
@@ -63,22 +71,24 @@ export default function AppointmentForm({ defaultConcern = "", onDone }) {
     setSubmitting(true);
     setServerError("");
     try {
-      await api.post("/enquiries", {
-        type: "appointment",
+      const { data } = await api.post("/appointments", {
         name: clean(form.name),
-        mobile: form.phone.replace(/[\s-]/g, ""),
+        phone: form.phone.replace(/[\s-]/g, ""),
         email: form.email.trim(),
-        service: form.concern,
+        concern: form.concern,
         preferred_date: form.preferred_date,
         preferred_session: form.preferred_session,
         message: clean(form.message) || null,
         consent: true,
-        source: "Website appointment popup",
+        submission_id: submissionId,
       });
       setDone(true);
       setForm({ ...EMPTY });
       setConsent(false);
+      setSubmissionId(newSubmissionId());
+      return data;
     } catch {
+      // Keep the entered values and the same submission ID so a retry is safe.
       setServerError("We could not submit your request right now. Please try again or contact the clinic directly.");
     } finally {
       setSubmitting(false);

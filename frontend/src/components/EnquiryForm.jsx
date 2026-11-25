@@ -9,6 +9,11 @@ import { toast } from "sonner";
 
 const TIME_SLOTS = ["Morning: 11:00 AM to 2:00 PM", "Evening: 5:30 PM to 8:30 PM"];
 
+const newSubmissionId = () => {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return `sub-${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+};
+
 export default function EnquiryForm({ type = "enquiry" }) {
   const isAppointment = type === "appointment";
   const [params] = useSearchParams();
@@ -24,6 +29,8 @@ export default function EnquiryForm({ type = "enquiry" }) {
   });
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(null);
+  // Stable per attempt: retries reuse the same ID so the server never creates a duplicate row.
+  const [submissionId, setSubmissionId] = useState(newSubmissionId);
 
   useEffect(() => {
     const s = params.get("service");
@@ -46,18 +53,18 @@ export default function EnquiryForm({ type = "enquiry" }) {
     setSubmitting(true);
     try {
       const payload = {
-        type,
         name: form.name,
-        mobile: form.mobile,
+        phone: form.mobile,
         email: form.email || null,
-        service: form.service || serviceOptions[0],
-        preferred_date: form.preferred_date || null,
-        preferred_time: form.preferred_time || null,
+        subject: form.service || null,
         message: form.message || null,
+        submission_id: submissionId,
       };
       const { data } = await api.post("/enquiries", payload);
-      setDone({ ...payload, id: data.id });
+      setDone({ ...payload, name: form.name, id: data.id });
+      setSubmissionId(newSubmissionId());
     } catch (err) {
+      // Values stay in the form so the visitor can retry with the same submission ID.
       toast.error(formatApiError(err));
     } finally {
       setSubmitting(false);
@@ -82,6 +89,7 @@ export default function EnquiryForm({ type = "enquiry" }) {
           onClick={() => {
             setDone(null);
             setForm({ name: "", mobile: "", email: "", service: "", preferred_date: "", preferred_time: "", message: "" });
+            setSubmissionId(newSubmissionId());
           }}
           className="mt-6 rounded-full border border-sand px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-coral hover:text-coral"
         >
