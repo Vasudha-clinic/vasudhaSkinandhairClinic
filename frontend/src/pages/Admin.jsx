@@ -91,7 +91,7 @@ function RecordCard({ tab, row, index }) {
         ) : null)}
       </dl>
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-smoke">
-        <span data-testid={`${tab}-record-time-${index}`}>Received {toIST(row.created_at)}</span>
+        <span data-testid={`${tab}-record-time-${index}`}>Received {toIST(row.submitted_at || row.created_at)}</span>
         <span className="font-mono">Ref {String(row.id).slice(0, 8)}</span>
         {row.consent ? <span>Consent: yes</span> : null}
         {tab === "appointments" && row.preferred_session ? <span>{row.preferred_session}</span> : null}
@@ -138,6 +138,11 @@ export default function Admin() {
         authedGet(`/admin/submissions?tab=${s.tab}&${params}`),
         authedGet(`/admin/stats?tab=${s.tab}`),
       ]);
+      // only apply if the filters/tab haven't changed while in flight
+      const cur = stateRef.current;
+      if (cur.tab !== s.tab || cur.page !== s.page || cur.search !== s.search || cur.status !== s.status) {
+        return;
+      }
       setList(listRes.data);
       setStats(statsRes.data);
       setLastUpdated(new Date());
@@ -211,7 +216,7 @@ export default function Admin() {
       <div className="container-x py-8 lg:py-12">
         <div className="flex gap-2">
           {TABS.map(({ key, label, icon: Icon }) => (
-            <button key={key} type="button" data-testid={`admin-tab-${key}`} onClick={() => { setTab(key); setPage(1); }}
+            <button key={key} type="button" data-testid={`admin-tab-${key}`} onClick={() => { setTab(key); setPage(1); setList({ items: [], total: 0 }); setStats(null); }}
               className={`flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors duration-300 ${tab === key ? "bg-sage-dark text-white shadow-md" : "border border-sand bg-white text-ink hover:border-sage"}`}>
               <Icon className="h-4 w-4" /> {label}
             </button>
@@ -243,7 +248,11 @@ export default function Admin() {
         </div>
 
         <div className="mt-6 space-y-4">
-          {list.items.length === 0 && !loading ? (
+          {loading ? (
+            <div className="rounded-2xl border border-dashed border-sand bg-white p-10 text-center text-smoke" data-testid={`admin-loading-${tab}`}>
+              Loading records...
+            </div>
+          ) : list.items.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-sand bg-white p-10 text-center text-smoke" data-testid={`admin-empty-${tab}`}>
               No submissions match these filters yet.
             </div>

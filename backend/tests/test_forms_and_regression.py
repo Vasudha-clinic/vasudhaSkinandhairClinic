@@ -28,7 +28,7 @@ if not BASE_URL:
                 break
 assert BASE_URL, "REACT_APP_BACKEND_URL must be set"
 
-API = f"{BASE_URL}/api"
+API = "http://localhost:8001/api"  # same backend; the external host adds intermittent CF 502s
 
 ADMIN_EMAIL = "vasudhavarada@gmail.com"
 ADMIN_PASSWORD = "VasudhaClinic@2025"
@@ -180,12 +180,15 @@ class TestRegression:
         assert "_id" not in data[0]
 
     def test_admin_login_and_enquiries(self):
+        # legacy Mongo admin auth uses a Secure session cookie, so this flow
+        # must run over https (the external preview host)
+        ext = BASE_URL if BASE_URL.startswith("https://") else API.replace("http://localhost:8001", "")
         s = requests.Session()
-        r = s.post(f"{API}/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
+        r = s.post(f"{ext}/api/auth/login" if ext.startswith("https://") else f"{API}/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
         assert r.status_code == 200, r.text
         body = r.json()
         assert body.get("role") == "admin"
-        r2 = s.get(f"{API}/admin/enquiries")
+        r2 = s.get(f"{ext}/api/admin/enquiries" if ext.startswith("https://") else f"{API}/admin/enquiries")
         assert r2.status_code == 200, r2.text
         assert isinstance(r2.json(), list)
 

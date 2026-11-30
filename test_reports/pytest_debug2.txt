@@ -1,0 +1,102 @@
+bringing up nodes...
+bringing up nodes...
+
+.........FF.
+=================================== FAILURES ===================================
+_ TestNotificationPipeline.test_appointment_submit_creates_row_and_notification _
+[gw1] linux -- Python 3.11.18 /root/.venv/bin/python
+
+self = <tests.test_admin_and_notify.TestNotificationPipeline object at 0xfa7fabc57bd0>
+
+    def test_appointment_submit_creates_row_and_notification(self):
+        sid = f"{QA_PREFIX}{uuid.uuid4().hex[:12]}"
+        payload = {
+            "name": "TEST_QA5 Patient",
+            "phone": "9876500055",
+            "email": f"test_qa5_{sid[-6:]}@example.com",
+            "concern": "QA5 test — notification pipeline",
+            "preferred_date": (datetime.now(timezone.utc) + timedelta(days=5)).date().isoformat(),
+            "preferred_session": "Morning: 11:00 AM to 2:00 PM",
+            "message": "automated regression",
+            "consent": True,
+            "submission_id": sid,
+        }
+        r = _post_with_retry(f"{API}/appointments", payload, headers=_ip_header(sid))
+        assert r.status_code == 200, f"Unexpected: {r.status_code} {r.text}"
+        body = r.json()
+        assert body.get("ok") is True
+        assert body.get("duplicated") is False
+    
+        # Verify exactly 1 appointment + 1 notification row (both written in one
+        # transaction; brief retry absorbs transient pooler read hiccups)
+        import time as _t
+        appts, notifs = [], []
+        for _ in range(10):
+            appts = _sql_sync("SELECT id, status FROM public.appointments WHERE submission_id = :s", {"s": sid})
+            notifs = _sql_sync(
+                "SELECT status, attempts, provider_message_id FROM public.email_notifications WHERE submission_id = :s",
+                {"s": sid},
+            )
+            if len(appts) == 1 and len(notifs) == 1:
+                break
+            _t.sleep(1)
+>       assert len(appts) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_admin_and_notify.py:195: AssertionError
+__________ TestNotificationPipeline.test_duplicate_submission_same_id __________
+[gw1] linux -- Python 3.11.18 /root/.venv/bin/python
+
+self = <tests.test_admin_and_notify.TestNotificationPipeline object at 0xfa7fabc60250>
+
+    def test_duplicate_submission_same_id(self):
+        sid = getattr(TestNotificationPipeline, "first_sid", None)
+>       assert sid, "first submission test did not populate sid"
+E       AssertionError: first submission test did not populate sid
+E       assert None
+
+tests/test_admin_and_notify.py:222: AssertionError
+=============================== warnings summary ===============================
+tests/test_admin_and_notify.py::TestAlertEmailContent::test_alert_html_contains_only_metadata
+tests/test_admin_and_notify.py::TestNotificationPipeline::test_retry_window_exceeded
+  /root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.
+    import multipart
+
+tests/test_admin_and_notify.py::TestAlertEmailContent::test_alert_html_contains_only_metadata
+tests/test_admin_and_notify.py::TestNotificationPipeline::test_retry_window_exceeded
+  /app/backend/server.py:1014: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_admin_and_notify.py::TestAlertEmailContent::test_alert_html_contains_only_metadata
+tests/test_admin_and_notify.py::TestAlertEmailContent::test_alert_html_contains_only_metadata
+tests/test_admin_and_notify.py::TestNotificationPipeline::test_retry_window_exceeded
+tests/test_admin_and_notify.py::TestNotificationPipeline::test_retry_window_exceeded
+  /root/.venv/lib/python3.11/site-packages/fastapi/applications.py:4495: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)
+
+tests/test_admin_and_notify.py::TestAlertEmailContent::test_alert_html_contains_only_metadata
+tests/test_admin_and_notify.py::TestNotificationPipeline::test_retry_window_exceeded
+  /app/backend/server.py:1023: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_admin_and_notify.py::TestNotificationPipeline::test_appointment_submit_creates_row_and_notification
+FAILED tests/test_admin_and_notify.py::TestNotificationPipeline::test_duplicate_submission_same_id
+2 failed, 10 passed, 10 warnings in 63.77s (0:01:03)

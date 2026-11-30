@@ -31,6 +31,16 @@ alter table public.appointments add column if not exists status            text 
 alter table public.appointments alter column created_at set default now();
 alter table public.enquiries    alter column created_at set default now();
 
+-- the pre-existing appointments table typed created_at as a time-of-day column;
+-- add a proper server-generated timestamp for sorting, counts and filters
+alter table public.appointments add column if not exists submitted_at timestamptz not null default now();
+alter table public.enquiries    add column if not exists submitted_at timestamptz not null default now();
+create index if not exists appointments_submitted_at_idx on public.appointments (submitted_at desc);
+create index if not exists enquiries_submitted_at_idx    on public.enquiries (submitted_at desc);
+-- backfill any pre-existing rows once (non-destructive)
+update public.appointments set submitted_at = now() where submitted_at is null;
+update public.enquiries    set submitted_at = now() where submitted_at is null;
+
 -- unique per submission so a double-click or network retry cannot create a second row
 create unique index if not exists appointments_submission_id_uidx
   on public.appointments (submission_id) where submission_id is not null;

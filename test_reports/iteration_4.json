@@ -1,0 +1,28 @@
+{
+  "summary": "Verified the new admin surface, redesigned alert email, same-transaction notification row, provider_message_id persistence, and 24h retry-window logic. 12/12 pytest in /app/backend/tests/test_admin_and_notify.py pass, plus end-to-end UI check of /admin/login (desktop + mobile) and /admin guard, plus public home spot-check. Notification pipeline confirmed: 1 qa5- appointment -> 1 appointment row + 1 pending email_notifications row written atomically, status flips to 'sent' with non-null provider_message_id within ~5-10s via the Emergent proxy. Duplicate submission with same submission_id returned duplicated:true and kept row count at 1. Retry window test aged a fresh qa5- notification to -25h and called server._deliver_notification directly: it flipped to status='failed' with last_error='RetryWindowExceeded' and provider_message_id stayed NULL (no email attempted). All qa5- rows cleaned up afterward. Final DB counts: appointments total=1 (qa5-=0), enquiries total=0 (qa5-=0), email_notifications total=1 (qa5-=0) — the single remaining appointment+notification is the pre-existing real visitor row, preserved untouched.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_admin_and_notify.py",
+    "/app/test_reports/pytest/iter4.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py line 546 and line 772 both define `_trigger_notification` with identical bodies — the later definition silently overrides the first. Harmless today but one should be removed to avoid future drift.",
+    "In send_email (direct Resend branch), resp.json() is called inside the error-log branch without guarding against a non-JSON response body — if Resend returns HTML on a 5xx the handler will raise and surface as HTTPException(500) rather than 502. Low priority but worth a try/except.",
+    "admin_submissions and admin_stats correctly set Cache-Control: no-store, use bound parameters for q/status/date filters (no SQL injection surface), and compute stats via count(*) FILTER over the whole table — contract matches spec. No delete/export endpoints exist in the admin surface (grepped).",
+    "ALERT_EMAIL is still read from env for backward compat but unused anywhere in the alert flow after the refactor — _deliver_notification sends only to CLINIC_NOTIFICATION_EMAIL. Safe to drop in a cleanup pass."
+  ],
+  "updated_files": ["/app/backend/tests/test_admin_and_notify.py"],
+  "success_rate": {"backend": "100% (12/12)", "frontend": "100% (all admin + public spot-checks passed)"},
+  "test_credentials": "RESEND_API_KEY / SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY intentionally not yet configured — admin login/submissions/stats correctly return the designed 503 fail-safe with user-friendly copy and zero stack-trace leak.",
+  "seed_data_creation": "3 qa5- appointment rows + 3 qa5- email_notifications rows created during pipeline tests (one per: happy path, duplicate, retry window). All deleted by TestCleanup. Final qa5- counts across public.appointments, public.enquiries, public.email_notifications = 0/0/0. One pre-existing real visitor appointment (non-qa5, UUID submission_id) and its notification row remain untouched as required.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Admin login/submissions/stats cannot be exercised end-to-end until SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY + ADMIN_AUTH_EMAIL are populated in /app/backend/.env and the Supabase Auth user is added to public.admin_users. Until then every admin endpoint deliberately returns 503 and /admin/login shows the 'Admin portal is not configured' inline error — this is the designed fail-safe, not a bug. Direct Resend path (Idempotency-Key 'vasudha-alert-<sid>') is verified by code review only; not runtime-exercised until RESEND_API_KEY is set. Notification + submission transactional atomicity, duplicate suppression, and 24h retry-window branch are all runtime-verified.",
+  "rca of the issue": "N/A — this iteration is a feature-verification pass with no regressions found."
+}

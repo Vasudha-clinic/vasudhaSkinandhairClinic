@@ -81,8 +81,28 @@ RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 RESEND_FROM_EMAIL = os.environ.get("RESEND_FROM_EMAIL", "")
 # Clinic destination for form alerts (explicitly requested by the clinic owner)
 CLINIC_NOTIFICATION_EMAIL = os.environ.get("CLINIC_NOTIFICATION_EMAIL", "vasudhaskinclinic@gmail.com")
-# Legacy alias kept so older configs keep working
-ALERT_EMAIL = os.environ.get("ALERT_EMAIL", CLINIC_NOTIFICATION_EMAIL)
+
+# Protected admin: Supabase Auth + ID allowlist (server-side only)
+def _supabase_project_url(raw: str) -> str:
+    """Accept the project URL, or derive it from a pasted connection string."""
+    url = (raw or "").strip().rstrip("/")
+    if url.startswith("https://") and ".supabase.co" in url:
+        return url
+    if url.startswith(("postgresql://", "postgres://")):
+        try:
+            userinfo = url.split("//", 1)[1].rsplit("@", 1)[0]
+            ref = userinfo.split(":", 1)[0].split(".", 1)[-1]
+            if ref and ref != userinfo:
+                return f"https://{ref}.supabase.co"
+        except Exception:
+            pass
+    return url
+
+
+SUPABASE_URL = _supabase_project_url(os.environ.get("SUPABASE_URL", ""))
+SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+ADMIN_AUTH_EMAIL = os.environ.get("ADMIN_AUTH_EMAIL", "")
+ADMIN_LOGIN_ALIAS = "vasudhaskinandhairclinic"
 
 _SHORTENERS = ("bit.ly", "tinyurl.com", "t.co", "is.gd", "cutt.ly", "goo.gl", "rebrand.ly")
 _CRED_ASK = ("reply with your password", "reply with the code", "send your password", "cvv",
@@ -157,36 +177,8 @@ def _assert_safe_email(subject: str, html: str) -> None:
                 raise ValueError(f"Anchor text {m.group(1)!r} != real link host {real!r} (G3)")
 
 
-async def send_email(*, to: str, subject: str, html: str, reply_to: str | None = None, idempotency_key: str | None = None) -> str | None:
-    """Send an email via direct Resend when configured, else the managed proxy.
-
-    Returns the provider message ID on acceptance (None if the provider does
-    not return one). Never logs form contents.
-    """
-    _assert_safe_email(subject, html)
-    if RESEND_API_KEY:
-        from_email = RESEND_FROM_EMAIL or EMAIL_FROM_NAME
-        payload = {"from": f"{EMAIL_FROM_NAME} <{from_email}>", "to": [to], "subject": subject, "html": html}
-        if reply_to or EMAIL_REPLY_TO:
-            payload["reply_to"] = reply_to or EMAIL_REPLY_TO
-        headers = {"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"}
-        if idempotency_key:
-            # Stable per record; Resend deduplicates retries while the key is valid (24h).
-            headers["Idempotency-Key"] = f"vasudha-alert-{idempotency_key}"
-        try:
-            async with httpx.AsyncClient(timeout=30) as http_client:
-                resp = await http_client.post("https://api.resend.com/emails", headers=headers, json=payload)
-            if resp.status_code >= 400:
-                # Resend errors carry a message; log code only, never content.
-                logger.error("Resend send failed: %s %s", resp.status_code, resp.json().get("name", ""))
-                raise HTTPException(status_code=502, detail="Failed to send email")
-            return resp.json().get("id")
-        except HTTPException:
-            raise
-        except Exception as e:
-            logger.error("Email send error: %s", type(e).__name__)
-            raise HTTPException(status_code=502, detail="Failed to send email")
-    # Fallback: Emergent managed Resend proxy
+async def _send_via_proxy(to: str, subject: str, html: str, reply_to: str | None = None) -> str | None:
+    """Emergent managed Resend proxy (always available; used directly or as fallback)."""
     payload = {"to": [to], "subject": subject, "html": html, "from_name": EMAIL_FROM_NAME}
     if reply_to or EMAIL_REPLY_TO:
         payload["contact_email"] = reply_to or EMAIL_REPLY_TO
@@ -204,7 +196,7 @@ async def send_email(*, to: str, subject: str, html: str, reply_to: str | None =
             code = e.response.json().get("code", "")
         except ValueError:
             code = ""
-        if code in ("insufficient_credits", "integration_disabled", "daily_limit_reached"):
+        if code in ("insufficient_credits", "integration_disabled", "daily_limit_reached", "rate_limited"):
             logger.warning(f"Email paused: {code} ({e.response.status_code}): {e.response.json().get('message', '')}")
             raise HTTPException(status_code=503, detail="Email is temporarily unavailable")
         logger.error(f"Email send failed: {e.response.status_code} {e.response.text}")
@@ -212,6 +204,47 @@ async def send_email(*, to: str, subject: str, html: str, reply_to: str | None =
     except Exception as e:
         logger.error(f"Email send error: {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to send email")
+
+
+async def send_email(*, to: str, subject: str, html: str, reply_to: str | None = None, idempotency_key: str | None = None) -> str | None:
+    """Send an email via direct Resend when configured, else the managed proxy.
+
+    Returns the provider message ID on acceptance (None if the provider does
+    not return one). Never logs form contents.
+    """
+    _assert_safe_email(subject, html)
+    if not RESEND_API_KEY:
+        return await _send_via_proxy(to, subject, html, reply_to)
+    from_email = RESEND_FROM_EMAIL or EMAIL_FROM_NAME
+    payload = {"from": f"{EMAIL_FROM_NAME} <{from_email}>", "to": [to], "subject": subject, "html": html}
+    if reply_to or EMAIL_REPLY_TO:
+        payload["reply_to"] = reply_to or EMAIL_REPLY_TO
+    headers = {"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"}
+    if idempotency_key:
+        # Stable per record; Resend deduplicates retries while the key is valid (24h).
+        headers["Idempotency-Key"] = f"vasudha-alert-{idempotency_key}"
+    try:
+        async with httpx.AsyncClient(timeout=30) as http_client:
+            resp = await http_client.post("https://api.resend.com/emails", headers=headers, json=payload)
+        if resp.status_code >= 400:
+            # Resend errors carry a message; log code only, never content.
+            try:
+                err_name = resp.json().get("name", "")
+            except (ValueError, KeyError):
+                err_name = "non-json-error-body"
+            logger.error("Resend send failed: %s %s", resp.status_code, err_name)
+            if resp.status_code in (401, 403, 404):
+                # account/domain configuration problem — fall back to the
+                # managed proxy so clinic alerts keep flowing; the owner
+                # fixes the Resend setup (verified From domain / key).
+                return await _send_via_proxy(to, subject, html, reply_to)
+            raise HTTPException(status_code=502, detail="Failed to send email")
+        return resp.json().get("id")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("Email send error: %s", type(e).__name__)
+        raise HTTPException(status_code=502, detail="Failed to send email")
 
 
 def _ist(dt: datetime) -> str:
@@ -554,10 +587,6 @@ def _trigger_notification(submission_id: str) -> None:
 # ---------------------------------------------------------------------------
 # Protected admin: Supabase Auth + ID allowlist (enforced at API and DB level)
 # ---------------------------------------------------------------------------
-SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
-SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-ADMIN_AUTH_EMAIL = os.environ.get("ADMIN_AUTH_EMAIL", "")
-ADMIN_LOGIN_ALIAS = "vasudhaskinandhairclinic"
 
 
 class AdminLoginIn(BaseModel):
@@ -570,21 +599,33 @@ async def _verify_admin_token(token: str) -> dict:
     """Verify a Supabase Auth access token and enforce the ID allowlist."""
     if not SUPABASE_URL or not SUPABASE_SERVICE_KEY:
         raise HTTPException(status_code=503, detail="Admin portal is not configured")
-    try:
-        async with httpx.AsyncClient(timeout=20) as http_client:
-            resp = await http_client.get(
-                f"{SUPABASE_URL}/auth/v1/user",
-                headers={"apikey": SUPABASE_SERVICE_KEY, "Authorization": f"Bearer {token}"},
-            )
-    except Exception as exc:
-        logger.warning("Admin token verification failed: %s", type(exc).__name__)
+    user = None
+    last_error = None
+    for attempt in range(3):
+        try:
+            headers = {"apikey": SUPABASE_SERVICE_KEY}
+            if token:
+                headers["Authorization"] = f"Bearer {token}"
+            async with httpx.AsyncClient(timeout=20) as http_client:
+                resp = await http_client.get(f"{SUPABASE_URL}/auth/v1/user", headers=headers)
+            if resp.status_code in (401, 403):
+                raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
+            if resp.status_code == 200:
+                user = resp.json()
+                break
+            logger.warning("Admin token verification unexpected status: %s", resp.status_code)
+            last_error = f"status_{resp.status_code}"
+        except HTTPException:
+            raise
+        except Exception as exc:
+            # transient pod DNS/network blips — retry briefly before failing
+            last_error = type(exc).__name__
+            logger.warning("Admin token verification attempt %s failed: %s", attempt + 1, last_error)
+        await asyncio.sleep(1.5)
+    if user is None:
+        if last_error and last_error.startswith("status_"):
+            raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
         raise HTTPException(status_code=502, detail="Could not verify your session. Please sign in again.")
-    if resp.status_code == 401:
-        raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
-    if resp.status_code != 200:
-        logger.warning("Admin token verification unexpected status: %s", resp.status_code)
-        raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
-    user = resp.json()
     user_id, email = user.get("id"), (user.get("email") or "").lower()
     if not user_id:
         raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
@@ -699,10 +740,10 @@ async def admin_submissions(
         where.append("status = :status")
         binds["status"] = status.strip()[:30]
     if DATE_RE.match(date_from or ""):
-        where.append("created_at >= :date_from::date")
+        where.append("submitted_at::date >= :date_from::date")
         binds["date_from"] = date_from
     if DATE_RE.match(date_to or ""):
-        where.append("created_at < (:date_to::date + interval '1 day')")
+        where.append("submitted_at::date <= :date_to::date")
         binds["date_to"] = date_to
     where_sql = (" WHERE " + " AND ".join(where)) if where else ""
     offset = (page - 1) * per_page
@@ -713,7 +754,7 @@ async def admin_submissions(
                     text(
                         f"SELECT t.*, n.status AS notification_status, n.provider_message_id, n.attempts AS notification_attempts "
                         f"FROM public.{table} t LEFT JOIN public.email_notifications n ON n.submission_id = t.submission_id"
-                        f"{where_sql} ORDER BY t.created_at DESC LIMIT :lim OFFSET :off"
+                        f"{where_sql} ORDER BY t.submitted_at DESC LIMIT :lim OFFSET :off"
                     ),
                     {**binds, "lim": per_page, "off": offset},
                 )
@@ -732,7 +773,8 @@ async def admin_submissions(
     rows = []
     for r in items:
         d = dict(r)
-        d["created_at"] = d["created_at"].isoformat() if d.get("created_at") else None
+        d["submitted_at"] = d["submitted_at"].isoformat() if d.get("submitted_at") else None
+        d["created_at"] = d["created_at"].isoformat() if d.get("created_at") is not None else None
         rows.append(d)
     return {"ok": True, "tab": tab, "page": page, "per_page": per_page, "total": total or 0, "items": rows}
 
@@ -745,16 +787,16 @@ async def admin_stats(response: Response, request: Request, tab: str = Query("ap
     table = {"appointments": "appointments", "enquiries": "enquiries"}.get(tab)
     if not table:
         raise HTTPException(status_code=400, detail="Unknown tab")
-    # rolling counts over the ENTIRE table from created_at, independent of filters/pagination
+    # rolling counts over the ENTIRE table from submitted_at, independent of filters/pagination
     try:
         async with SessionLocal() as session:
             result = (
                 await session.execute(
                     text(
                         f"SELECT "
-                        f"count(*) FILTER (WHERE created_at >= now() - interval '24 hours') AS h24, "
-                        f"count(*) FILTER (WHERE created_at >= now() - interval '7 days') AS d7, "
-                        f"count(*) FILTER (WHERE created_at >= now() - interval '30 days') AS d30, "
+                        f"count(*) FILTER (WHERE submitted_at >= now() - interval '24 hours') AS h24, "
+                        f"count(*) FILTER (WHERE submitted_at >= now() - interval '7 days') AS d7, "
+                        f"count(*) FILTER (WHERE submitted_at >= now() - interval '30 days') AS d30, "
                         f"count(*) AS all_time FROM public.{table}"
                     )
                 )
@@ -767,14 +809,6 @@ async def admin_stats(response: Response, request: Request, tab: str = Query("ap
         raise HTTPException(status_code=502, detail="Could not load counts right now.")
     r = dict(result)
     return {"ok": True, "tab": tab, "h24": r["h24"], "d7": r["d7"], "d30": r["d30"], "all_time": r["all_time"]}
-
-
-def _trigger_notification(submission_id: str) -> None:
-    """Fire background delivery for the pending alert row (recorded atomically)."""
-    if not DATABASE_URL or SessionLocal is None:
-        logger.warning("Alert skipped: submission store not configured")
-        return
-    asyncio.create_task(_deliver_notification(submission_id))
 
 
 async def retry_pending_notifications() -> None:
