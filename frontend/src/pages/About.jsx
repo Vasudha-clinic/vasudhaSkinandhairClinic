@@ -12,9 +12,9 @@ const EDUCATION = [
 ];
 
 const EXPERIENCE = [
-  { role: "Consultant Dermatologist", place: "Twacha Skin and Hair Clinic, Kochi", period: "Jul 2024 – May 2025" },
-  { role: "Consultant Dermatologist", place: "Idha Skin Clinic, Bengaluru", period: "Feb 2022 – Apr 2024" },
-  { role: "Senior Resident", place: "Siddhartha Government Medical College, Vijayawada", period: "Aug 2017 – Jul 2018" },
+  { role: "Consultant Dermatologist", place: "Twacha Skin and Hair Clinic, Kochi", period: "1.2 years of Experience" },
+  { role: "Consultant Dermatologist", place: "Idha Skin Clinic, Bengaluru", period: "2 years of Experience" },
+  { role: "Senior Resident", place: "Siddhartha Government Medical College, Vijayawada", period: "1 year of Experience" },
 ];
 
 const EXPERTISE = [
@@ -31,7 +31,7 @@ const ACHIEVEMENTS = [
   "Appreciation certificate at a state-level quiz competition, ASRAM College, Eluru.",
   "Oral paper presentation on childhood leprosy at the Andhra Pradesh State Dermatology Conference.",
   "Poster presentation at Dermacon 2015, Mangalore.",
-  "Publication: Vukkadala ND, Kishore JCKLP, Varada V. Clinical, bacteriological and histopathological profile of childhood leprosy. J. Evolution Med. Dent. Sci. 2017;6(24):2042–2045.",
+  "Publication: Vukkadala ND, Kishore JCKLP, Varada V. Clinical, bacteriological and histopathological profile of childhood leprosy. J. Evolution Med. Dent. Sci. 2017;6(24):2042-2045.",
 ];
 
 export default function About() {
@@ -42,7 +42,7 @@ export default function About() {
     {
       key: "cosmetic",
       label: "Cosmetic Dermatology",
-      tagline: "Subtle, natural enhancement — never overdone.",
+      tagline: "Subtle, natural enhancement - never overdone.",
       items: [
         { name: "Anti-Wrinkle Injectables", desc: "Precise, conservative dosing that softens lines while keeping expression natural." },
         { name: "Skin Boosters & Profhilo", desc: "Injectable hydration that improves skin quality, glow and elasticity from within." },
@@ -51,14 +51,14 @@ export default function About() {
         { name: "HydraFacial & Medi-Facials", desc: "Physician-supervised deep cleansing and infusion protocols for instant radiance." },
       ],
     },
-    { key: "hair", label: "Hair & Scalp", tagline: "Thicker, healthier hair — starting with the right diagnosis.", items: EXPERTISE_CATEGORIES[2].items },
+    { key: "hair", label: "Hair & Scalp", tagline: "Thicker, healthier hair - starting with the right diagnosis.", items: EXPERTISE_CATEGORIES[2].items },
   ];
   const activeTabData = tabs.find((t) => t.key === activeTab) || tabs[0];
   return (
     <>
       <Seo
-        title="About Dr. Vasudha Varada — Vasudha Skin & Hair Clinic"
-        description="Meet Dr. Vasudha Varada, M.B.B.S., M.D. (Dermatology) — Consultant Dermatologist & Cosmetologist at Vasudha Skin and Hair Clinic, Visakhapatnam."
+        title="About Dr. Vasudha Varada - Vasudha Skin & Hair Clinic"
+        description="Meet Dr. Vasudha Varada, M.B.B.S., M.D. (Dermatology) - Consultant Dermatologist & Cosmetologist at Vasudha Skin and Hair Clinic, Visakhapatnam."
       />
       <section className="container-x pb-10 pt-28 lg:pt-36">
         <FadeIn>
@@ -106,12 +106,11 @@ export default function About() {
                   Visakhapatnam, and her M.D. in Dermatology at Rangaraya Government Medical College, Kakinada.
                 </p>
                 <p>
-                  Over her clinical career she has served as a Consultant Dermatologist at Twacha Skin and
-                  Hair Clinic in Kochi and Idha Skin Clinic in Bengaluru, and began her postgraduate career as
-                  a Senior Resident at Siddhartha Government Medical College, Vijayawada.
+                  Over the course of her clinical career, she has served as a Consultant Dermatologist at Twacha Skin and Hair Clinic in Kochi 
+                  and Idha Skin Clinic in Bengaluru. She has also worked as a Senior Resident at Siddhartha Government Medical College, Vijayawada.
                 </p>
                 <p>
-                  Her practice spans clinical and cosmetic dermatology — diagnosing and treating a wide range
+                  Her practice spans clinical and cosmetic dermatology - diagnosing and treating a wide range
                   of skin, hair and nail conditions, and performing procedures such as PRP therapy, chemical
                   peels, botox and minor dermatosurgery. She believes in thorough skin
                   examinations, accurate diagnosis and treatment plans that are tailored to each patient.
@@ -138,7 +137,7 @@ export default function About() {
         <Reveal>
           <p className="eyebrow">Specialized Dermatology Treatments</p>
           <h2 className="mt-4 max-w-2xl font-serif text-4xl leading-tight tracking-tight text-ink sm:text-5xl">
-            Our Areas of Expertise.
+            Areas of Expertise.
           </h2>
         </Reveal>
         <div className="mt-10 flex flex-wrap gap-3" role="tablist" aria-label="Treatment categories">
@@ -254,10 +253,10 @@ export default function About() {
         <div className="container-x mt-14 text-center">
           <Reveal>
             <p className="mx-auto max-w-xl font-serif text-2xl italic leading-snug text-ink sm:text-3xl">
-              "Every skin is different. My approach is simple — listen first, diagnose carefully, and treat
+              "Every skin is different. My approach is simple - listen first, diagnose carefully, and treat
               with what actually works."
             </p>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-smoke">— {DOCTOR.name}</p>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-smoke">- {DOCTOR.name}</p>
             <button type="button" onClick={() => openModal()} data-testid="about-book-button" className="btn-primary btn-glow mt-9">
               Book a Consultation <ArrowRight className="h-4 w-4" />
             </button>

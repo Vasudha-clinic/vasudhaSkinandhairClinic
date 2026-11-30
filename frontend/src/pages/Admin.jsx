@@ -195,7 +195,7 @@ export default function Admin() {
           <div className="flex items-center gap-3">
             <div className="text-right text-xs text-smoke" data-testid="admin-last-updated">
               {stale ? (
-                <span className="font-semibold text-amber-700" data-testid="admin-stale-indicator">Data may be stale — refresh failed</span>
+                <span className="font-semibold text-amber-700" data-testid="admin-stale-indicator">Data may be stale - refresh failed</span>
               ) : lastUpdated ? (
                 <>Updated {toIST(lastUpdated.toISOString())}</>
               ) : null}

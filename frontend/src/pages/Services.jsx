@@ -19,8 +19,8 @@ export default function Services() {
   return (
     <>
       <Seo
-        title="Skin & Hair Treatments — Vasudha Skin & Hair Clinic"
-        description="Explore dermatology treatments at Vasudha Skin and Hair Clinic, Visakhapatnam — acne care, hair-loss therapy, pigmentation treatment, chemical peels, PRP & GFC and more."
+        title="Skin & Hair Treatments - Vasudha Skin & Hair Clinic"
+        description="Explore dermatology treatments at Vasudha Skin and Hair Clinic, Visakhapatnam - acne care, hair-loss therapy, pigmentation treatment, chemical peels, PRP & GFC and more."
       />
       <section className="container-x pb-10 pt-28 lg:pt-36">
         <FadeIn>
@@ -76,7 +76,7 @@ export default function Services() {
               Not sure which treatment you need?
             </h2>
             <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-smoke">
-              Book a consultation with Dr. Vasudha Varada — she will examine your skin or hair concern and
+              Book a consultation with Dr. Vasudha Varada - she will examine your skin or hair concern and
               recommend the right course of treatment.
             </p>
             <button type="button" onClick={() => openModal()} data-testid="services-book-consultation-button" className="btn-primary btn-glow mt-8">

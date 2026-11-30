@@ -9,8 +9,8 @@ export default function Contact() {
   return (
     <>
       <Seo
-        title="Contact Us — Vasudha Skin & Hair Clinic, Visakhapatnam"
-        description="Visit Vasudha Skin and Hair Clinic at Muralinagar, Visakhapatnam. Call +91 78427 37710, WhatsApp us or send an enquiry — Dr. Vasudha Varada will be glad to help."
+        title="Contact Us - Vasudha Skin & Hair Clinic, Visakhapatnam"
+        description="Visit Vasudha Skin and Hair Clinic at Muralinagar, Visakhapatnam. Call +91 78427 37710, WhatsApp us or send an enquiry - Dr. Vasudha Varada will be glad to help."
       />
       <section className="container-x pb-10 pt-28 lg:pt-36">
         <FadeIn>

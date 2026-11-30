@@ -24,7 +24,7 @@ export default function Book() {
             Book an <span className="italic text-coral">appointment.</span>
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-smoke">
-            Fill in your details below — the clinic will call you to confirm your consultation slot.
+            Fill in your details below - the clinic will call you to confirm your consultation slot.
           </p>
         </FadeIn>
       </section>
@@ -47,7 +47,7 @@ export default function Book() {
                 </ul>
                 <div className="mt-8 border-t border-sage/20 pt-6">
                   <p className="text-sm text-smoke">Consultation Hours</p>
-                  <p className="mt-2 text-sm font-semibold leading-relaxed text-ink">11:00 AM to 2:00 PM and 5:30 PM to 8:30 PM</p>
+                  <p className="mt-2 text-sm font-semibold leading-relaxed text-ink">11:00 AM to 1:30 PM and 5:30 PM to 8:30 PM</p>
                   <p className="mt-4 text-sm text-smoke">Prefer to talk first?</p>
                   <a href={SITE.phoneHref} data-testid="book-phone-link" className="mt-1 block font-serif text-2xl text-ink transition-colors hover:text-coral">
                     {SITE.phoneDisplay}

@@ -56,7 +56,7 @@ export default function Footer() {
           <Logo light />
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-ivory/60">
             A trusted dermatology clinic in Visakhapatnam offering personalised, evidence-based care for your skin
-            and hair — led by Dr. Vasudha Varada, M.D. (Dermatology).
+            and hair - led by Dr. Vasudha Varada, M.D. (Dermatology).
           </p>
           <div className="mt-6 flex items-center gap-3" data-testid="footer-social-icons">
             <a

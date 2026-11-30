@@ -53,21 +53,18 @@ export default function EnquiryForm({ type = "enquiry" }) {
     setSubmitting(true);
     try {
       const payload = {
+        type,
         name: form.name,
-        phone: form.mobile,
+        mobile: form.mobile,
         email: form.email || null,
-        subject: form.service || null,
+        service: form.service || serviceOptions[0],
+        preferred_date: form.preferred_date || null,
+        preferred_time: form.preferred_time || null,
         message: form.message || null,
         submission_id: submissionId,
       };
       const { data } = await api.post("/enquiries", payload);
-      setDone({ ...payload, name: form.name, id: data.id });
-      setSubmissionId(newSubmissionId());
-      try {
-        sessionStorage.setItem("vasudha_appt_popup_seen", "1");
-      } catch {
-        // storage unavailable — ignore
-      }
+      setDone({ ...payload, id: data.id });
     } catch (err) {
       // Values stay in the form so the visitor can retry with the same submission ID.
       toast.error(formatApiError(err));

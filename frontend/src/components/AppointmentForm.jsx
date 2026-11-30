@@ -18,11 +18,6 @@ const clean = (v) => v.replace(/\s+/g, " ").trim();
 
 const EMPTY = { name: "", phone: "", email: "", concern: "", preferred_date: "", preferred_session: "", message: "" };
 
-const newSubmissionId = () => {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  return `sub-${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
-};
-
 export default function AppointmentForm({ defaultConcern = "", onDone }) {
   const { data: services = [] } = useServices();
   const [form, setForm] = useState({ ...EMPTY, concern: defaultConcern || "" });
@@ -31,9 +26,6 @@ export default function AppointmentForm({ defaultConcern = "", onDone }) {
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
   const [done, setDone] = useState(false);
-  // Stable per attempt: a retry after a network error reuses the same ID, so the
-  // server can never create a second appointment for the same submission.
-  const [submissionId, setSubmissionId] = useState(newSubmissionId);
 
   const concerns = useMemo(() => {
     const names = services.map((s) => s.name);
@@ -71,34 +63,23 @@ export default function AppointmentForm({ defaultConcern = "", onDone }) {
     setSubmitting(true);
     setServerError("");
     try {
-      const { data } = await api.post("/appointments", {
+      await api.post("/enquiries", {
+        type: "appointment",
         name: clean(form.name),
-        phone: form.phone.replace(/[\s-]/g, ""),
+        mobile: form.phone.replace(/[\s-]/g, ""),
         email: form.email.trim(),
-        concern: form.concern,
+        service: form.concern,
         preferred_date: form.preferred_date,
         preferred_session: form.preferred_session,
         message: clean(form.message) || null,
         consent: true,
-        submission_id: submissionId,
+        source: "Website appointment popup",
       });
       setDone(true);
       setForm({ ...EMPTY });
       setConsent(false);
-      setSubmissionId(newSubmissionId());
-      try {
-        sessionStorage.setItem("vasudha_appt_popup_seen", "1");
-      } catch {
-        // storage unavailable — ignore
-      }
-      return data;
-    } catch (err) {
-      // Keep the entered values and the same submission ID so a retry is safe.
-      setServerError(
-        err?.response?.status === 429
-          ? "You're sending requests too quickly. Please wait a few minutes and try again."
-          : "We could not submit your request right now. Please try again or contact the clinic directly."
-      );
+    } catch {
+      setServerError("We could not submit your request right now. Please try again or contact the clinic directly.");
     } finally {
       setSubmitting(false);
     }

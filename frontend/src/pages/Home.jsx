@@ -142,7 +142,7 @@ function AboutPreview() {
             <p className="mt-6 max-w-xl text-base leading-relaxed text-smoke">
               Vasudha Skin and Hair Clinic is a dedicated dermatology practice in Muralinagar, Visakhapatnam.
               Led by Dr. Vasudha Varada, the clinic combines sound medical dermatology with proven aesthetic
-              treatments — so every patient receives honest advice, safe procedures and realistic results.
+              treatments - so every patient receives honest advice, safe procedures and realistic results.
             </p>
           </Reveal>
           <Reveal delay={0.1}>
@@ -202,9 +202,9 @@ function ServicesPreview() {
 
 const HIGHLIGHTS = [
   { icon: Award, title: "Expert Dermatologist", text: "Qualified M.D. (Dermatology) specialist with consultant experience across Kochi, Bengaluru and Vijayawada." },
-  { icon: Stethoscope, title: "Comprehensive Care", text: "Diagnosis and treatment for skin, hair and nail concerns — medical, procedural and cosmetic." },
+  { icon: Stethoscope, title: "Comprehensive Care", text: "Diagnosis and treatment for skin, hair and nail concerns - medical, procedural and cosmetic." },
   { icon: Sparkles, title: "Advanced Procedures", text: "Chemical peels, PRP therapy, botox and minor dermatosurgery performed with care." },
-  { icon: HeartHandshake, title: "Patient-First Approach", text: "Personalised plans, clear guidance and comfortable, hygienic care at every visit." },
+  { icon: HeartHandshake, title: "Patient-First Approach", text: "Personalised plans, clear guidance, cost effective comfortable and hygienic care at every visit." },
 ];
 
 function Highlights() {
@@ -270,12 +270,12 @@ function AppointmentCTA() {
             </div>
             <div className="flex flex-col items-center justify-center gap-4 rounded-3xl border border-ivory/15 bg-white/5 p-8 text-center sm:p-10" data-testid="appointment-panel-card">
               <p className="font-serif text-3xl text-ivory">Consultation Hours</p>
-              <p className="text-sm leading-relaxed text-ivory/75">11:00 AM to 2:00 PM and 5:30 PM to 8:30 PM</p>
+              <p className="text-sm leading-relaxed text-ivory/75">11:00 AM to 1:30 PM and 5:30 PM to 8:30 PM</p>
               <button type="button" onClick={() => openModal()} data-testid="appointment-panel-book-button" className="btn-glow btn-primary mt-1 w-full sm:w-auto">
                 Book an Appointment
               </button>
               <p className="text-xs leading-relaxed text-ivory/55">
-                Prefer to talk first? Call or WhatsApp us — the clinic will help you pick a slot.
+                Prefer to talk first? Call or WhatsApp us - the clinic will help you pick a slot.
               </p>
             </div>
           </div>
@@ -289,7 +289,7 @@ export default function Home() {
   return (
     <>
       <Seo
-        title="Vasudha Skin & Hair Clinic — Dermatologist in Visakhapatnam"
+        title="Vasudha Skin & Hair Clinic - Dermatologist in Visakhapatnam"
         description="Trusted dermatology clinic in Muralinagar, Visakhapatnam. Acne, hair loss, pigmentation and aesthetic treatments by Dr. Vasudha Varada, M.D. (Dermatology). Book an appointment today."
       />
       <Hero />
