@@ -13,6 +13,7 @@ import Services from "@/pages/Services";
 import Contact from "@/pages/Contact";
 import Book from "@/pages/Book";
 import Admin from "@/pages/Admin";
+import AdminLogin from "@/pages/AdminLogin";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import Terms from "@/pages/Terms";
 
@@ -80,6 +81,7 @@ function Shell() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/book" element={<Book />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-and-conditions" element={<Terms />} />
           <Route path="*" element={<Home />} />

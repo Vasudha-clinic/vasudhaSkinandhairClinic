@@ -69,12 +69,20 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
 OWNER_EMAIL = os.environ.get("OWNER_EMAIL", ADMIN_EMAIL)
 
 # ---------------------------------------------------------------------------
-# Managed email (Emergent Resend proxy)
+# Transactional email: direct Resend (RESEND_API_KEY) with the Emergent
+# managed proxy as fallback. All keys stay server-side.
 # ---------------------------------------------------------------------------
 EMAIL_BASE_URL = "https://integrations.emergentagent.com"
 EMAIL_KEY = os.environ["EMERGENT_EMAIL_KEY"]
 EMAIL_FROM_NAME = os.environ["EMAIL_FROM_NAME"]
 EMAIL_REPLY_TO = os.environ.get("EMAIL_REPLY_TO")
+
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+RESEND_FROM_EMAIL = os.environ.get("RESEND_FROM_EMAIL", "")
+# Clinic destination for form alerts (explicitly requested by the clinic owner)
+CLINIC_NOTIFICATION_EMAIL = os.environ.get("CLINIC_NOTIFICATION_EMAIL", "vasudhaskinclinic@gmail.com")
+# Legacy alias kept so older configs keep working
+ALERT_EMAIL = os.environ.get("ALERT_EMAIL", CLINIC_NOTIFICATION_EMAIL)
 
 _SHORTENERS = ("bit.ly", "tinyurl.com", "t.co", "is.gd", "cutt.ly", "goo.gl", "rebrand.ly")
 _CRED_ASK = ("reply with your password", "reply with the code", "send your password", "cvv",
@@ -149,8 +157,36 @@ def _assert_safe_email(subject: str, html: str) -> None:
                 raise ValueError(f"Anchor text {m.group(1)!r} != real link host {real!r} (G3)")
 
 
-async def send_email(*, to: str, subject: str, html: str, reply_to: str | None = None) -> str | None:
+async def send_email(*, to: str, subject: str, html: str, reply_to: str | None = None, idempotency_key: str | None = None) -> str | None:
+    """Send an email via direct Resend when configured, else the managed proxy.
+
+    Returns the provider message ID on acceptance (None if the provider does
+    not return one). Never logs form contents.
+    """
     _assert_safe_email(subject, html)
+    if RESEND_API_KEY:
+        from_email = RESEND_FROM_EMAIL or EMAIL_FROM_NAME
+        payload = {"from": f"{EMAIL_FROM_NAME} <{from_email}>", "to": [to], "subject": subject, "html": html}
+        if reply_to or EMAIL_REPLY_TO:
+            payload["reply_to"] = reply_to or EMAIL_REPLY_TO
+        headers = {"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"}
+        if idempotency_key:
+            # Stable per record; Resend deduplicates retries while the key is valid (24h).
+            headers["Idempotency-Key"] = f"vasudha-alert-{idempotency_key}"
+        try:
+            async with httpx.AsyncClient(timeout=30) as http_client:
+                resp = await http_client.post("https://api.resend.com/emails", headers=headers, json=payload)
+            if resp.status_code >= 400:
+                # Resend errors carry a message; log code only, never content.
+                logger.error("Resend send failed: %s %s", resp.status_code, resp.json().get("name", ""))
+                raise HTTPException(status_code=502, detail="Failed to send email")
+            return resp.json().get("id")
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error("Email send error: %s", type(e).__name__)
+            raise HTTPException(status_code=502, detail="Failed to send email")
+    # Fallback: Emergent managed Resend proxy
     payload = {"to": [to], "subject": subject, "html": html, "from_name": EMAIL_FROM_NAME}
     if reply_to or EMAIL_REPLY_TO:
         payload["contact_email"] = reply_to or EMAIL_REPLY_TO
@@ -191,8 +227,19 @@ def _alert_subject(form_type: str) -> str:
     return "New website enquiry | Vasudha Skin and Hair Clinic"
 
 
+def _admin_dashboard_url() -> str | None:
+    base = (os.environ.get("FRONTEND_URL") or os.environ.get("PUBLIC_SITE_URL") or "").strip().rstrip("/")
+    return f"{base}/admin" if base and base.startswith("https://") else None
+
+
 def _alert_email_html(form_type: str, reference_id: str, received_at: datetime) -> str:
     label = "appointment request" if form_type == "appointment" else "website enquiry"
+    admin_url = _admin_dashboard_url()
+    admin_link = (
+        f'<a href="{escape(admin_url)}" style="display:inline-block;margin-top:14px;background:#2F5D50;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:999px;font-size:13px;font-weight:600">Open the clinic admin dashboard</a>'
+        if admin_url
+        else '<p style="margin:0;font-size:13px;color:#2B241E">Sign in at /admin to review it.</p>'
+    )
     return (
         '<div style="background:#FAF9F6;padding:24px;font-family:Arial,sans-serif">'
         f'<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #E5E0D8;border-radius:12px">'
@@ -201,14 +248,17 @@ def _alert_email_html(form_type: str, reference_id: str, received_at: datetime) 
         f'<h1 style="margin:6px 0 0;color:#2B241E;font-size:20px">New {escape(label)} received</h1>'
         '</div>'
         '<table role="presentation" style="border-collapse:collapse;width:100%;padding:8px 24px"><tbody>'
+        f'<tr><td style="padding:8px 16px 8px 24px;color:#6B6258;font-size:13px;vertical-align:top">Submission type</td>'
+        f'<td style="padding:8px 24px 8px 0;color:#2B241E;font-size:14px;vertical-align:top">{escape(label.capitalize())}</td></tr>'
         f'<tr><td style="padding:8px 16px 8px 24px;color:#6B6258;font-size:13px;vertical-align:top">Reference ID</td>'
         f'<td style="padding:8px 24px 8px 0;color:#2B241E;font-size:14px;vertical-align:top">{escape(reference_id)}</td></tr>'
         f'<tr><td style="padding:8px 16px 8px 24px;color:#6B6258;font-size:13px;vertical-align:top">Received</td>'
         f'<td style="padding:8px 24px 8px 0;color:#2B241E;font-size:14px;vertical-align:top">{escape(_ist(received_at))}</td></tr>'
         '</tbody></table>'
         '<div style="padding:16px 24px 24px">'
-        '<p style="margin:0;font-size:13px;color:#2B241E">Please sign in to the clinic&#39;s Supabase dashboard to view the full details.</p>'
-        '<p style="margin:8px 0 0;font-size:12px;color:#8A8178">You are receiving this alert because a new entry was saved for the clinic. We never ask for your password or card details by email.</p>'
+        '<p style="margin:0;font-size:13px;color:#2B241E">The full details are visible only in the protected admin dashboard.</p>'
+        f'{admin_link}'
+        '<p style="margin:14px 0 0;font-size:12px;color:#8A8178">This is a request alert, not a confirmed booking. We never ask for your password or card details by email.</p>'
         '</div></div></div>'
     )
 
@@ -328,7 +378,7 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_NOTIFY_ATTEMPTS = 5
 
 # Clinic destination for form alerts (explicitly requested by the clinic owner)
-ALERT_EMAIL = os.environ.get("ALERT_EMAIL", "vasudhaskinclinic@gmail.com")
+ALERT_EMAIL = os.environ.get("ALERT_EMAIL", CLINIC_NOTIFICATION_EMAIL)
 
 
 class _SlidingWindowLimiter:
@@ -373,11 +423,13 @@ def _clean_submission_id(raw: Optional[str]) -> str:
     return value if value else str(uuid.uuid4())
 
 
-async def _supabase_insert_once(table: str, params: dict, unique_key: str = "submission_id") -> tuple:
+async def _supabase_insert_once(table: str, params: dict, form_type: str | None = None, unique_key: str = "submission_id") -> tuple:
     """Insert one row keyed on `unique_key`; returns (row, inserted).
 
-    If a row with the same key already exists (double-click or network retry),
-    the existing row is returned and nothing new is written.
+    When `form_type` is given, the pending email-notification row is recorded
+    in the SAME database transaction as the submission. If a row with the same
+    key already exists (double-click or network retry), the existing row is
+    returned and nothing new is written.
     """
     if not DATABASE_URL or SessionLocal is None:
         raise HTTPException(status_code=503, detail="Submission service is temporarily unavailable. Please try again shortly.")
@@ -399,6 +451,15 @@ async def _supabase_insert_once(table: str, params: dict, unique_key: str = "sub
                     {"k": params[unique_key]},
                 )
             ).mappings().first()
+            if inserted and form_type:
+                # pending alert recorded atomically with the submission
+                await session.execute(
+                    text(
+                        "INSERT INTO public.email_notifications (submission_id, reference_id, form_type, status, attempts, received_at) "
+                        "VALUES (:sid, :rid, :ft, 'pending', 0, now()) ON CONFLICT (submission_id) DO NOTHING"
+                    ),
+                    {"sid": params[unique_key], "rid": str(row["id"]), "ft": form_type},
+                )
             await session.commit()
             if row is None:
                 raise HTTPException(status_code=502, detail="We could not submit your request right now. Please try again.")
@@ -411,6 +472,10 @@ async def _supabase_insert_once(table: str, params: dict, unique_key: str = "sub
         raise HTTPException(status_code=502, detail="We could not submit your request right now. Please try again.") from None
 
 
+# Resend idempotency keys are deduplicated for 24 hours; bound retries to that window.
+NOTIFY_RETRY_WINDOW = timedelta(hours=24)
+
+
 async def _deliver_notification(submission_id: str) -> None:
     """Send the alert for one saved record and track it under a stable key."""
     row = None
@@ -418,7 +483,7 @@ async def _deliver_notification(submission_id: str) -> None:
         async with SessionLocal() as session:
             row = (
                 await session.execute(
-                    text("SELECT reference_id, form_type, received_at, attempts, status FROM public.email_notifications WHERE submission_id = :k"),
+                    text("SELECT reference_id, form_type, received_at, attempts, status, provider_message_id FROM public.email_notifications WHERE submission_id = :k"),
                     {"k": submission_id},
                 )
             ).mappings().first()
@@ -427,11 +492,27 @@ async def _deliver_notification(submission_id: str) -> None:
         return
     if not row or row["status"] == "sent":
         return
+    age = datetime.now(timezone.utc) - (row["received_at"] if row["received_at"].tzinfo else row["received_at"].replace(tzinfo=timezone.utc))
+    if age > NOTIFY_RETRY_WINDOW:
+        # outside Resend's deduplication window — stop retrying, surface to admins
+        try:
+            async with SessionLocal() as session:
+                await session.execute(
+                    text("UPDATE public.email_notifications SET status = 'failed', last_error = 'RetryWindowExceeded', updated_at = now() WHERE submission_id = :k AND status <> 'sent'"),
+                    {"k": submission_id},
+                )
+                await session.commit()
+        except Exception:
+            logger.error("Notification expire update failed for %s", submission_id)
+        logger.error("Alert exceeded retry window for %s", submission_id)
+        return
+    message_id = None
     try:
-        await send_email(
-            to=ALERT_EMAIL,
+        message_id = await send_email(
+            to=CLINIC_NOTIFICATION_EMAIL,
             subject=_alert_subject(row["form_type"]),
             html=_alert_email_html(row["form_type"], str(row["reference_id"] or submission_id), row["received_at"]),
+            idempotency_key=submission_id,
         )
     except Exception as exc:
         attempts = (row["attempts"] or 0) + 1
@@ -449,36 +530,249 @@ async def _deliver_notification(submission_id: str) -> None:
             await asyncio.sleep(min(30 * attempts, 300))
             await _deliver_notification(submission_id)
         else:
-            logger.error("Alert exhausted retries for %s", submission_id)
+            logger.error("Alert exhausted retries for %s (visible in admin dashboard)", submission_id)
         return
     try:
         async with SessionLocal() as session:
             await session.execute(
-                text("UPDATE public.email_notifications SET status = 'sent', attempts = attempts + 1, last_error = NULL, updated_at = now() WHERE submission_id = :k"),
-                {"k": submission_id},
+                text("UPDATE public.email_notifications SET status = 'sent', attempts = attempts + 1, last_error = NULL, provider_message_id = :m, updated_at = now() WHERE submission_id = :k"),
+                {"m": message_id, "k": submission_id},
             )
             await session.commit()
     except Exception as exc:
         logger.warning("Notification sent-flag update failed: %s", type(exc).__name__)
 
 
-async def _queue_notification(form_type: str, submission_id: str, reference_id: str) -> None:
-    """Record the pending alert (unique per submission) and send it in the background."""
+def _trigger_notification(submission_id: str) -> None:
+    """Fire background delivery for the pending alert row (recorded atomically)."""
     if not DATABASE_URL or SessionLocal is None:
         logger.warning("Alert skipped: submission store not configured")
         return
+    asyncio.create_task(_deliver_notification(submission_id))
+
+
+# ---------------------------------------------------------------------------
+# Protected admin: Supabase Auth + ID allowlist (enforced at API and DB level)
+# ---------------------------------------------------------------------------
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
+SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+ADMIN_AUTH_EMAIL = os.environ.get("ADMIN_AUTH_EMAIL", "")
+ADMIN_LOGIN_ALIAS = "vasudhaskinandhairclinic"
+
+
+class AdminLoginIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    identifier: str = Field(min_length=3, max_length=120)
+    password: str = Field(min_length=6, max_length=128)
+
+
+async def _verify_admin_token(token: str) -> dict:
+    """Verify a Supabase Auth access token and enforce the ID allowlist."""
+    if not SUPABASE_URL or not SUPABASE_SERVICE_KEY:
+        raise HTTPException(status_code=503, detail="Admin portal is not configured")
+    try:
+        async with httpx.AsyncClient(timeout=20) as http_client:
+            resp = await http_client.get(
+                f"{SUPABASE_URL}/auth/v1/user",
+                headers={"apikey": SUPABASE_SERVICE_KEY, "Authorization": f"Bearer {token}"},
+            )
+    except Exception as exc:
+        logger.warning("Admin token verification failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=502, detail="Could not verify your session. Please sign in again.")
+    if resp.status_code == 401:
+        raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
+    if resp.status_code != 200:
+        logger.warning("Admin token verification unexpected status: %s", resp.status_code)
+        raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
+    user = resp.json()
+    user_id, email = user.get("id"), (user.get("email") or "").lower()
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
     try:
         async with SessionLocal() as session:
-            await session.execute(
-                text(
-                    "INSERT INTO public.email_notifications (submission_id, reference_id, form_type, status, attempts, received_at) "
-                    "VALUES (:sid, :rid, :ft, 'pending', 0, now()) ON CONFLICT (submission_id) DO NOTHING"
-                ),
-                {"sid": submission_id, "rid": reference_id, "ft": form_type},
-            )
+            allowed = (
+                await session.execute(
+                    text("SELECT 1 FROM public.admin_users WHERE auth_user_id = :uid"),
+                    {"uid": user_id},
+                )
+            ).first()
             await session.commit()
     except Exception as exc:
-        logger.warning("Notification record failed: %s", type(exc).__name__)
+        logger.error("Admin allowlist lookup failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=502, detail="Could not verify your access. Please try again.")
+    if not allowed:
+        logger.warning("Admin access denied for non-allowlisted user")
+        raise HTTPException(status_code=403, detail="This account is not authorised for the admin dashboard.")
+    return {"id": user_id, "email": email}
+
+
+@api_router.post("/admin/auth/login")
+async def admin_login(input: AdminLoginIn, response: Response):
+    if not SUPABASE_URL or not SUPABASE_SERVICE_KEY or not ADMIN_AUTH_EMAIL:
+        raise HTTPException(status_code=503, detail="Admin portal is not configured. Please contact the clinic administrator.")
+    identifier = input.identifier.strip()
+    # Server-side alias mapping: the login name maps to the verified clinic Auth account.
+    if identifier.lower() == ADMIN_LOGIN_ALIAS:
+        identifier = ADMIN_AUTH_EMAIL
+    try:
+        async with httpx.AsyncClient(timeout=20) as http_client:
+            resp = await http_client.post(
+                f"{SUPABASE_URL}/auth/v1/token?grant_type=password",
+                headers={"apikey": SUPABASE_SERVICE_KEY, "Content-Type": "application/json"},
+                json={"email": identifier, "password": input.password},
+            )
+    except Exception as exc:
+        logger.warning("Admin login provider error: %s", type(exc).__name__)
+        raise HTTPException(status_code=502, detail="Could not sign you in right now. Please try again.")
+    if resp.status_code != 200:
+        raise HTTPException(status_code=401, detail="Incorrect sign-in details")
+    data = resp.json()
+    user = data.get("user") or {}
+    user_id, email = user.get("id"), (user.get("email") or "").lower()
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Incorrect sign-in details")
+    try:
+        async with SessionLocal() as session:
+            allowed = (
+                await session.execute(
+                    text("SELECT 1 FROM public.admin_users WHERE auth_user_id = :uid"),
+                    {"uid": user_id},
+                )
+            ).first()
+            await session.commit()
+    except Exception as exc:
+        logger.error("Admin allowlist lookup failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=502, detail="Could not verify your access. Please try again.")
+    if not allowed:
+        logger.warning("Admin login denied for non-allowlisted user")
+        raise HTTPException(status_code=403, detail="This account is not authorised for the admin dashboard.")
+    # never cache session-bearing responses
+    response.headers["Cache-Control"] = "no-store"
+    return {
+        "ok": True,
+        "access_token": data.get("access_token"),
+        "refresh_token": data.get("refresh_token"),
+        "expires_in": data.get("expires_in", 3600),
+        "user": {"id": user_id, "email": email},
+    }
+
+
+@api_router.post("/admin/auth/logout")
+async def admin_logout(request: Request, response: Response):
+    auth_header = request.headers.get("Authorization", "")
+    token = auth_header[7:] if auth_header.startswith("Bearer ") else None
+    if token and SUPABASE_URL and SUPABASE_SERVICE_KEY:
+        with suppress(Exception):
+            async with httpx.AsyncClient(timeout=10) as http_client:
+                await http_client.post(
+                    f"{SUPABASE_URL}/auth/v1/logout",
+                    headers={"apikey": SUPABASE_SERVICE_KEY, "Authorization": f"Bearer {token}"},
+                )
+    response.headers["Cache-Control"] = "no-store"
+    return {"ok": True}
+
+
+@api_router.get("/admin/submissions")
+async def admin_submissions(
+    response: Response,
+    request: Request,
+    tab: str = Query("appointments"),
+    page: int = Query(1, ge=1),
+    per_page: int = Query(25, ge=1, le=100),
+    q: str = Query("", max_length=80),
+    status: str = Query("", max_length=30),
+    date_from: str = Query("", max_length=10),
+    date_to: str = Query("", max_length=10),
+):
+    token = (request.headers.get("Authorization", "") or "")[7:]
+    admin = await _verify_admin_token(token)
+    response.headers["Cache-Control"] = "no-store"
+    table = {"appointments": "appointments", "enquiries": "enquiries"}.get(tab)
+    if not table:
+        raise HTTPException(status_code=400, detail="Unknown tab")
+    where, binds = [], {}
+    if q.strip():
+        like = f"%{q.strip()[:60]}%"
+        where.append("(name ILIKE :q OR phone ILIKE :q OR email ILIKE :q)")
+        binds["q"] = like
+    if status.strip():
+        where.append("status = :status")
+        binds["status"] = status.strip()[:30]
+    if DATE_RE.match(date_from or ""):
+        where.append("created_at >= :date_from::date")
+        binds["date_from"] = date_from
+    if DATE_RE.match(date_to or ""):
+        where.append("created_at < (:date_to::date + interval '1 day')")
+        binds["date_to"] = date_to
+    where_sql = (" WHERE " + " AND ".join(where)) if where else ""
+    offset = (page - 1) * per_page
+    try:
+        async with SessionLocal() as session:
+            items = (
+                await session.execute(
+                    text(
+                        f"SELECT t.*, n.status AS notification_status, n.provider_message_id, n.attempts AS notification_attempts "
+                        f"FROM public.{table} t LEFT JOIN public.email_notifications n ON n.submission_id = t.submission_id"
+                        f"{where_sql} ORDER BY t.created_at DESC LIMIT :lim OFFSET :off"
+                    ),
+                    {**binds, "lim": per_page, "off": offset},
+                )
+            ).mappings().all()
+            total = (
+                await session.execute(
+                    text(f"SELECT count(*) FROM public.{table}{where_sql}"), binds
+                )
+            ).scalar()
+            await session.commit()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error("Admin submissions query failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=502, detail="Could not load records right now.")
+    rows = []
+    for r in items:
+        d = dict(r)
+        d["created_at"] = d["created_at"].isoformat() if d.get("created_at") else None
+        rows.append(d)
+    return {"ok": True, "tab": tab, "page": page, "per_page": per_page, "total": total or 0, "items": rows}
+
+
+@api_router.get("/admin/stats")
+async def admin_stats(response: Response, request: Request, tab: str = Query("appointments")):
+    token = (request.headers.get("Authorization", "") or "")[7:]
+    admin = await _verify_admin_token(token)
+    response.headers["Cache-Control"] = "no-store"
+    table = {"appointments": "appointments", "enquiries": "enquiries"}.get(tab)
+    if not table:
+        raise HTTPException(status_code=400, detail="Unknown tab")
+    # rolling counts over the ENTIRE table from created_at, independent of filters/pagination
+    try:
+        async with SessionLocal() as session:
+            result = (
+                await session.execute(
+                    text(
+                        f"SELECT "
+                        f"count(*) FILTER (WHERE created_at >= now() - interval '24 hours') AS h24, "
+                        f"count(*) FILTER (WHERE created_at >= now() - interval '7 days') AS d7, "
+                        f"count(*) FILTER (WHERE created_at >= now() - interval '30 days') AS d30, "
+                        f"count(*) AS all_time FROM public.{table}"
+                    )
+                )
+            ).mappings().first()
+            await session.commit()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error("Admin stats query failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=502, detail="Could not load counts right now.")
+    r = dict(result)
+    return {"ok": True, "tab": tab, "h24": r["h24"], "d7": r["d7"], "d30": r["d30"], "all_time": r["all_time"]}
+
+
+def _trigger_notification(submission_id: str) -> None:
+    """Fire background delivery for the pending alert row (recorded atomically)."""
+    if not DATABASE_URL or SessionLocal is None:
+        logger.warning("Alert skipped: submission store not configured")
         return
     asyncio.create_task(_deliver_notification(submission_id))
 
@@ -499,14 +793,6 @@ async def retry_pending_notifications() -> None:
         return
     for r in rows:
         asyncio.create_task(_deliver_notification(r["submission_id"]))
-
-
-async def _mirror_to_mongo(doc: dict) -> None:
-    """Best-effort copy into the existing dashboard store; never blocks the visitor."""
-    try:
-        await db.enquiries.insert_one(doc)
-    except Exception as exc:
-        logger.warning("Dashboard mirror skipped: %s", type(exc).__name__)
 
 
 @api_router.post("/appointments")
@@ -538,25 +824,9 @@ async def create_appointment(input: AppointmentIn, request: Request):
         "consent": True,
         "status": "Pending",  # always set server-side; visitors never confirm the booking
     }
-    row, inserted = await _supabase_insert_once("appointments", params)
+    row, inserted = await _supabase_insert_once("appointments", params, form_type="appointment")
     if inserted:
-        await _mirror_to_mongo({
-            "id": str(row["id"]),
-            "type": "appointment",
-            "name": params["name"],
-            "mobile": mobile,
-            "email": params["email"],
-            "service": params["concern"],
-            "preferred_date": params["preferred_date"],
-            "preferred_session": params["preferred_session"],
-            "message": params["message"],
-            "consent": True,
-            "source": "Website appointment popup",
-            "status": "Pending",
-            "emailed": False,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        })
-        await _queue_notification("appointment", submission_id, str(row["id"]))
+        _trigger_notification(submission_id)
     return {"ok": True, "id": str(row["id"]), "duplicated": not inserted}
 
 
@@ -581,23 +851,9 @@ async def create_enquiry(input: ContactEnquiryIn, request: Request):
         "message": (input.message or "").strip() or None,
         "status": "New",  # database default; always set server-side
     }
-    row, inserted = await _supabase_insert_once("enquiries", params)
+    row, inserted = await _supabase_insert_once("enquiries", params, form_type="enquiry")
     if inserted:
-        await _mirror_to_mongo({
-            "id": str(row["id"]),
-            "type": "enquiry",
-            "name": params["name"],
-            "mobile": phone or "",
-            "email": params["email"],
-            "service": params["subject"] or "General Consultation",
-            "message": params["message"],
-            "consent": False,
-            "source": "Website contact form",
-            "status": "new",
-            "emailed": False,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        })
-        await _queue_notification("enquiry", submission_id, str(row["id"]))
+        _trigger_notification(submission_id)
     return {"ok": True, "id": str(row["id"]), "duplicated": not inserted}
 
 

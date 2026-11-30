@@ -1,0 +1,36 @@
+# Netlify configuration — Vasudha Skin and Hair Clinic (React CRA frontend)
+# The backend API is a separate server-side deployment (see /app/docs/netlify-deployment.md).
+
+[build]
+  base = "frontend"
+  command = "yarn build"
+  publish = "build"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# API requests must never fall through to the SPA shell.
+# The frontend calls the backend through REACT_APP_BACKEND_URL (absolute URL),
+# so /api/* normally never reaches Netlify — this rule is a safety net.
+[[redirects]]
+  from = "/api/*"
+  to = "/api/:splat"
+  status = 404
+
+# SPA fallback: direct visits and refreshes on /admin, /admin/login, /book, etc.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/admin/login"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Robots-Tag = "noindex, nofollow"

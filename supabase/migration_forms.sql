@@ -27,6 +27,10 @@ alter table public.appointments add column if not exists message           text;
 alter table public.appointments add column if not exists consent           boolean not null default false;
 alter table public.appointments add column if not exists status            text not null default 'Pending';
 
+-- pre-existing tables may have created_at without a default; set it non-destructively
+alter table public.appointments alter column created_at set default now();
+alter table public.enquiries    alter column created_at set default now();
+
 -- unique per submission so a double-click or network retry cannot create a second row
 create unique index if not exists appointments_submission_id_uidx
   on public.appointments (submission_id) where submission_id is not null;
@@ -72,6 +76,40 @@ create unique index if not exists email_notifications_submission_id_uidx
   on public.email_notifications (submission_id);
 create index if not exists email_notifications_status_idx
   on public.email_notifications (status);
+
+-- stores the Resend message ID once the provider accepts the alert
+alter table public.email_notifications add column if not exists provider_message_id text;
+
+-- ---------------------------------------------------------------------------
+-- 4. Protected admin allowlist (Supabase Auth user IDs) + DB-level read access
+--    Backend enforces the allowlist on every request; these policies enforce
+--    it again at the database level for any allowlisted signed-in admin.
+-- ---------------------------------------------------------------------------
+create table if not exists public.admin_users (
+  auth_user_id uuid primary key,
+  email        text not null unique,
+  label        text,
+  created_at   timestamptz not null default now()
+);
+alter table public.admin_users enable row level security;
+revoke all on public.admin_users from anon, authenticated;
+
+grant select on public.appointments, public.enquiries, public.email_notifications to authenticated;
+
+drop policy if exists admin_read_appointments on public.appointments;
+create policy admin_read_appointments on public.appointments
+  for select to authenticated
+  using (auth.uid() in (select auth_user_id from public.admin_users));
+
+drop policy if exists admin_read_enquiries on public.enquiries;
+create policy admin_read_enquiries on public.enquiries
+  for select to authenticated
+  using (auth.uid() in (select auth_user_id from public.admin_users));
+
+drop policy if exists admin_read_notifications on public.email_notifications;
+create policy admin_read_notifications on public.email_notifications
+  for select to authenticated
+  using (auth.uid() in (select auth_user_id from public.admin_users));
 
 -- ---------------------------------------------------------------------------
 -- 4. Lock both tables down to server access only
