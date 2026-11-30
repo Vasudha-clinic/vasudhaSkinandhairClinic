@@ -1,1 +1,63 @@
-.........
+.......................F...............                                  [100%]
+=================================== FAILURES ===================================
+__________ TestSupabaseE2E.test_regression_admin_login_and_enquiries ___________
+
+self = <tests.test_e2e_supabase.TestSupabaseE2E object at 0xfb1debc51090>
+
+    def test_regression_admin_login_and_enquiries(self):
+        s = requests.Session()
+        r = s.post(f"{API}/auth/login",
+                   json={"email": "vasudhavarada@gmail.com", "password": "VasudhaClinic@2025"},
+                   timeout=15)
+        assert r.status_code == 200, r.text
+        r2 = s.get(f"{API}/admin/enquiries", timeout=15)
+>       assert r2.status_code == 200
+E       assert 401 == 200
+E        +  where 401 = <Response [401]>.status_code
+
+tests/test_e2e_supabase.py:274: AssertionError
+=============================== warnings summary ===============================
+tests/test_admin_and_notify.py::TestAlertEmailContent::test_alert_html_contains_only_metadata
+  /root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.
+    import multipart
+
+tests/test_admin_and_notify.py::TestAlertEmailContent::test_alert_html_contains_only_metadata
+  /app/backend/server.py:1049: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_admin_and_notify.py::TestAlertEmailContent::test_alert_html_contains_only_metadata
+tests/test_admin_and_notify.py::TestAlertEmailContent::test_alert_html_contains_only_metadata
+  /root/.venv/lib/python3.11/site-packages/fastapi/applications.py:4495: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)
+
+tests/test_admin_and_notify.py::TestAlertEmailContent::test_alert_html_contains_only_metadata
+  /app/backend/server.py:1058: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+tests/test_e2e_supabase.py::TestSupabaseE2E::test_appointment_first_insert_ok
+  /root/.venv/lib/python3.11/site-packages/_pytest/fixtures.py:1392: PytestRemovedIn10Warning: Class-scoped fixtures defined as instance methods are deprecated.
+  Instance attributes set in the 'submitted' fixture will NOT be visible to test methods,
+  as each test gets a new instance while the fixture runs only once per class.
+  Use a @classmethod decorator below @pytest.fixture and set attributes on cls instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_e2e_supabase.py::TestSupabaseE2E::test_regression_admin_login_and_enquiries
+1 failed, 38 passed, 6 warnings in 94.50s (0:01:34)

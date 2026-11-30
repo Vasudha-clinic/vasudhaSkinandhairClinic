@@ -410,9 +410,6 @@ ALLOWED_SESSIONS = {"Morning: 11:00 AM to 2:00 PM", "Evening: 5:30 PM to 8:30 PM
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_NOTIFY_ATTEMPTS = 5
 
-# Clinic destination for form alerts (explicitly requested by the clinic owner)
-ALERT_EMAIL = os.environ.get("ALERT_EMAIL", CLINIC_NOTIFICATION_EMAIL)
-
 
 class _SlidingWindowLimiter:
     """Small in-process per-IP rate limiter for public form submissions."""

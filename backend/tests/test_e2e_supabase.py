@@ -265,12 +265,21 @@ class TestSupabaseE2E:
         assert isinstance(r.json(), list) and len(r.json()) >= 1
 
     def test_regression_admin_login_and_enquiries(self):
+        # legacy Mongo admin auth uses a Secure session cookie -> must run over https;
+        # retry a few times for the preview host's transient 502s
+        import random
+        import time as _t
+        ext = "https://vasudha-skincare--8yejh9x7.preview.emergentagent.com/api"
         s = requests.Session()
-        r = s.post(f"{API}/auth/login",
+        r = s.post(f"{ext}/auth/login",
                    json={"email": "vasudhavarada@gmail.com", "password": "VasudhaClinic@2025"},
                    timeout=15)
         assert r.status_code == 200, r.text
-        r2 = s.get(f"{API}/admin/enquiries", timeout=15)
+        for _ in range(4):
+            r2 = s.get(f"{ext}/admin/enquiries", timeout=15)
+            if r2.status_code != 502:
+                break
+            _t.sleep(2 + random.random() * 3)
         assert r2.status_code == 200
 
 
