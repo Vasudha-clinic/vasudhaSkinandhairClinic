@@ -103,7 +103,7 @@ const _CONCERN_CANONICAL = {
   "prp hair therapy": "PRP & GFC Hair Therapy",
 };
 
-const _norm = (label) => label.toLowerCase().replace(/&/g, "and").replace(/\s+/g, " ").trim();
+const _norm = (label) => (label || "").toLowerCase().replace(/&/g, "and").replace(/\s+/g, " ").trim();
 
 // Appointment form: all approved services AND concerns (General Consultation first)
 export const APPOINTMENT_CONCERNS = [

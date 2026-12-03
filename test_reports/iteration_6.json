@@ -1,0 +1,35 @@
+{
+  "summary": "Iteration 6 verified the five fixes end-to-end. CORS from https://vasudha-clinic.netlify.app preflight returns 200 with ACAO echoed for /api/appointments and /api/services. Four form submissions (2 appointments with concerns 'General Consultation' and 'Vitiligo & Pigment Disorders'; 2 enquiries with subjects 'General Consultation' and 'Other') all returned 200 ok:true duplicated:false; direct asyncpg verification confirms exactly 1 row each with concern/subject saved EXACTLY, UUID id + non-null submitted_at; 4 corresponding email_notifications rows all reached status='sent' with non-null provider_message_id within ~5 min. Duplicate re-POST returned same uuid with duplicated:true. Admin wrong-password -> 401. Homepage: 6/6 service cards present with images fully loaded (naturalWidth>0). Appointment dropdown: 19 options total, 'General Consultation' second (after 'Select your concern' placeholder), Vitiligo present. Enquiry dropdown on /contact: 8 options starting with 'General Consultation' and ending with 'Other', zero concern-only entries. Mobile 390x844 modal: body overflow:hidden during open, red close button visible, internal scroll container reaches submit button, body overflow restored on close, scroll position preserved (800->800 mobile; 500->500 desktop). ONE CRITICAL JS REGRESSION FOUND AND FIXED in /app/frontend/src/lib/siteConfig.js: _norm(label) crashed on null because URLSearchParams.get('service') returns null (not undefined), so the =\"\" default param did not apply and buildEnquiryServices threw TypeError, triggering the ErrorBoundary and rendering 'Something went wrong' on every visit to /contact. One-line null-safety fix applied: _norm now coerces label||\"\". After fix, /contact renders cleanly and the enquiry dropdown is correct. Cleanup executed: deleted 8 email_notifications, 4 appointments, 4 enquiries where submission_id LIKE 'qa6-%'. Final Supabase state matches brief exactly: 2 appointments (Renuka b13b1b8b, laya 751bf40c), 0 enquiries, 2 sent notifications, 1 admin_users row.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "/contact (EnquiryForm -> siteConfig._norm)", "issue": "CRITICAL regression introduced by Fix 5: _norm(null).toLowerCase() throws TypeError and ErrorBoundary swallows the whole /contact page with 'Something went wrong'. Reproduction: visit /contact with no ?service= query param. Root cause: URLSearchParams.get() returns null, which bypasses the =\"\" default in buildEnquiryServices(prefill = \"\"). Mitigation applied by test agent: coerce label||\"\" inside _norm (siteConfig.js line 106). Please accept or reimplement defensively in builders.", "selector": "data-testid=\"enquiry-service-select\"", "priority": "CRITICAL (fixed by test agent)"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/test_reports/qa6_verify.py",
+    "/app/test_reports/qa6_state.py",
+    "/app/test_reports/qa6_check_notifs.py",
+    "/app/test_reports/qa6_cleanup.py",
+    "/app/test_reports/qa6_run.log"
+  ],
+  "action_items": [
+    "Confirm/retain the one-line _norm null-safety fix in /app/frontend/src/lib/siteConfig.js (label || '').toLowerCase()...; otherwise /contact breaks for every visitor without a ?service= query param."
+  ],
+  "critical_code_review_comments": [
+    "siteConfig.js _norm: null-safety fix landed by test agent — a cleaner alternative is to normalise prefill/dbServiceNames inside the public builders (buildEnquiryServices / buildAppointmentConcerns) so _norm itself remains strict. Either way is acceptable; just keep a guard somewhere.",
+    "buildAppointmentConcerns silently accepts non-string entries in dbServiceNames via _norm; after the null-safety fix any null/undefined becomes '' and is skipped by the !label short-circuit, which is correct, but worth an explicit comment.",
+    "AppointmentModal scroll-lock uses body/html overflow:hidden without position:fixed — this works for desktop and modern mobile Safari; scroll position is correctly preserved (verified 800->800 mobile, 500->500 desktop). No action needed.",
+    "CORS allow_origin_regex is permissive across ALL *.netlify.app / *.vercel.app / *.pages.dev subdomains (not just the clinic's). Acceptable for a public read-only API, but if any endpoint ever starts returning user-scoped data cookies, tighten to the clinic's exact Netlify origin."
+  ],
+  "updated_files": ["/app/frontend/src/lib/siteConfig.js"],
+  "success_rate": {"backend": "100% (CORS + 4 submissions + duplicate + DB verify + notifications + admin 401)", "frontend": "100% after one-line null-safety fix (service cards, appointment dropdown, enquiry dropdown, modal scroll lock + preservation, admin gating)"},
+  "test_credentials": "Not needed — no admin UI login performed this round; only /api/admin/auth/login wrong-password probe.",
+  "seed_data_creation": "Created 4 appointments + 4 enquiries + 8 notifications (all qa6-*). Fully cleaned at teardown; 0 qa6 rows remain. The 4 'failed' notifications were from the first run that ran into the 120s command timeout mid-poll; their provider_message_id is null but delivery is best-effort and not under test.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All five fixes verified green. The _norm null-safety fix is tiny but essential — if main agent rewrites siteConfig.js please keep it. DB cleanup is complete and final Supabase state matches expected: 2 real appointments (Renuka b13b1b8b, laya 751bf40c), 0 enquiries, 2 sent notifications, 1 admin user. External preview host did exhibit intermittent CF 502s during /contact HMR reloads (not a backend issue).",
+  "rca of the issue": "/contact ErrorBoundary trigger — _norm(label).toLowerCase() received null from URLSearchParams.get('service'). The =\"\" default on buildEnquiryServices(prefill = \"\") only activates when the argument is undefined, not null. Passing null bypasses the default and reaches _norm which calls .toLowerCase() on null -> TypeError. Fix: coerce inside _norm: const _norm = (label) => (label || \"\").toLowerCase()... ensuring every entry point is null-safe."
+}
