@@ -4,8 +4,9 @@ import { CheckCircle2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { api, formatApiError, useServices } from "@/lib/api";
+import { api, formatApiError } from "@/lib/api";
 import { toast } from "sonner";
+import { buildEnquiryServices } from "@/lib/siteConfig";
 
 const TIME_SLOTS = ["Morning: 11:00 AM to 2:00 PM", "Evening: 5:30 PM to 8:30 PM"];
 
@@ -17,7 +18,6 @@ const newSubmissionId = () => {
 export default function EnquiryForm({ type = "enquiry" }) {
   const isAppointment = type === "appointment";
   const [params] = useSearchParams();
-  const { data: services = [] } = useServices();
   const [form, setForm] = useState({
     name: "",
     mobile: "",
@@ -37,10 +37,7 @@ export default function EnquiryForm({ type = "enquiry" }) {
     if (s) setForm((f) => ({ ...f, service: s }));
   }, [params]);
 
-  const serviceOptions = useMemo(
-    () => [...services.map((s) => s.name), "Other / Not sure yet"],
-    [services]
-  );
+  const serviceOptions = useMemo(() => buildEnquiryServices(params.get("service")), [params]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 

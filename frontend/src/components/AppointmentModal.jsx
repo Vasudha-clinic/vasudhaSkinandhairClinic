@@ -69,18 +69,26 @@ export function AppointmentModalProvider({ children }) {
 
   useEffect(() => {
     if (!open) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // Lock background scrolling: overflow hidden on both roots + pause Lenis.
+    // The page never moves, so the scroll position is preserved automatically.
+    const body = document.body;
+    const html = document.documentElement;
+    const prev = {
+      bodyOverflow: body.style.overflow,
+      htmlOverflow: html.style.overflow,
+    };
+    body.style.overflow = "hidden";
+    html.style.overflow = "hidden";
     if (window.__lenis && typeof window.__lenis.stop === "function") window.__lenis.stop();
+
+    const focusTimer = setTimeout(() => {
+      dialogRef.current?.querySelector("input")?.focus();
+    }, 120);
 
     const focusables = () =>
       Array.from(
         dialogRef.current?.querySelectorAll("a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])") || []
       ).filter((el) => el.offsetParent !== null);
-
-    const focusTimer = setTimeout(() => {
-      dialogRef.current?.querySelector("input")?.focus();
-    }, 120);
 
     const onKey = (e) => {
       if (e.key === "Escape") {
@@ -108,7 +116,8 @@ export function AppointmentModalProvider({ children }) {
     return () => {
       clearTimeout(focusTimer);
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
+      body.style.overflow = prev.bodyOverflow;
+      html.style.overflow = prev.htmlOverflow;
       if (window.__lenis && typeof window.__lenis.start === "function") window.__lenis.start();
     };
   }, [open, closeModal]);
@@ -144,9 +153,9 @@ export function AppointmentModalProvider({ children }) {
               <div
                 ref={dialogRef}
                 data-testid="appointment-modal"
-                className="pointer-events-auto flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-sand bg-ivory shadow-2xl sm:rounded-3xl"
+                className="pointer-events-auto flex max-h-[92dvh] min-h-0 w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-sand bg-ivory pb-[env(safe-area-inset-bottom)] shadow-2xl sm:rounded-3xl"
               >
-                <div className="flex items-start justify-between gap-4 border-b border-sand bg-white px-5 py-4 sm:px-6 sm:py-5">
+                <div className="flex shrink-0 items-start justify-between gap-4 border-b border-sand bg-white px-5 py-4 sm:px-6 sm:py-5">
                   <div>
                     <h2 className="font-serif text-2xl leading-tight text-ink">Book Your Appointment</h2>
                     <p className="mt-1 text-xs leading-relaxed text-smoke">
@@ -163,7 +172,7 @@ export function AppointmentModalProvider({ children }) {
                     <X className="h-4 w-4" />
                   </button>
                 </div>
-                <div className="overflow-y-auto px-5 py-5 sm:px-6">
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
                   <AppointmentForm key={concern} defaultConcern={concern} onDone={closeModal} />
                 </div>
               </div>

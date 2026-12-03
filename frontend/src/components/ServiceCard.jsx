@@ -1,8 +1,10 @@
-import { ArrowRight } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { useAppointmentModal } from "@/components/AppointmentModal";
 
 export default function ServiceCard({ service, index = 0 }) {
   const { openModal } = useAppointmentModal();
+  const [imgFailed, setImgFailed] = useState(false);
   return (
     <button
       type="button"
@@ -11,12 +13,19 @@ export default function ServiceCard({ service, index = 0 }) {
       className="group flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-3xl border border-sand bg-white text-left transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-gold/50 hover:shadow-xl hover:shadow-ink/5"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-sand/40">
-        <img
-          src={service.image}
-          alt={service.name}
-          loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-        />
+        {service.image && !imgFailed ? (
+          <img
+            src={service.image}
+            alt={service.name}
+            loading="lazy"
+            onError={() => setImgFailed(true)}
+            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-sage-soft" aria-hidden="true">
+            <Sparkles className="h-8 w-8 text-sage-dark/70" />
+          </div>
+        )}
         <span className="absolute left-4 top-4 rounded-full bg-ivory/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-sage-dark backdrop-blur-sm">
           Treatment
         </span>
