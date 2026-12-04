@@ -21,7 +21,7 @@ export const SITE = {
   hoursLine: "Consultation Hours: 11:00 AM to 2:00 PM and 5:30 PM to 8:30 PM",
 };
 
-import { Sparkles, Scissors, Stethoscope } from "lucide-react";
+import { Scissors, Sparkles, Stethoscope } from "lucide-react";
 
 export const SESSIONS = ["Morning: 11:00 AM to 2:00 PM", "Evening: 5:30 PM to 8:30 PM"];
 
@@ -83,3 +83,86 @@ export const MARQUEE_ITEMS = [
   "Pigmentation Correction",
   "Skin Allergy Care",
 ];
+
+// ---------------------------------------------------------------------------
+// Canonical treatment/service labels (single source of truth for both forms).
+// Variants from the database seeds are mapped to the label used on the website
+// so the dropdowns never show duplicate concepts. No invented offerings.
+// ---------------------------------------------------------------------------
+const _CONCERN_CANONICAL = {
+  "acne and pimple treatment": "Acne & Pimple Care",
+  "acne and rosacea care": "Acne & Pimple Care",
+  "skin allergy and eczema care": "Eczema & Allergy Management",
+  "eczema and allergy management": "Eczema & Allergy Management",
+  "pigmentation and dark spots": "Pigmentation Correction",
+  "anti-ageing and skin rejuvenation": "Anti-Ageing Care",
+  "anti-ageing care": "Anti-Ageing Care",
+  "hair fall and hair loss treatment": "Hair Fall Treatments",
+  "hair fall treatments": "Hair Fall Treatments",
+  "medical-grade peels": "Chemical Peels",
+  "prp hair therapy": "PRP & GFC Hair Therapy",
+};
+
+const _norm = (label) => (label || "").toLowerCase().replace(/&/g, "and").replace(/\s+/g, " ").trim();
+
+// Appointment form: all approved services AND concerns (General Consultation first)
+export const APPOINTMENT_CONCERNS = [
+  "General Consultation",
+  "Acne & Pimple Care",
+  "Eczema & Allergy Management",
+  "Pigmentation Correction",
+  "Vitiligo & Pigment Disorders",
+  "Mole & Skin Screening",
+  "Nail & Fungal Disorders",
+  "Pediatric Dermatology",
+  "Anti-Ageing Care",
+  "Anti-Wrinkle Injectables",
+  "Chemical Peels",
+  "Microneedling",
+  "HydraFacial & Medi-Facials",
+  "Hair Fall Treatments",
+  "Hair Loss Consultation",
+  "PRP & GFC Hair Therapy",
+  "Alopecia Areata Care",
+  "Scalp Disorders",
+];
+
+// Enquiry form: services only (no concern-only entries), General Consultation first, Other last
+export const ENQUIRY_SERVICES = [
+  "General Consultation",
+  "Acne & Pimple Care",
+  "Pigmentation Correction",
+  "Chemical Peels",
+  "Anti-Ageing Care",
+  "PRP & GFC Hair Therapy",
+  "Hair Fall Treatments",
+  "Other",
+];
+
+/** Build the appointment concern list: canonical list + any extra DB service
+ *  names not already covered + the prefilled concern, deduplicated. */
+export const buildAppointmentConcerns = (dbServiceNames = [], prefill = "") => {
+  const seen = new Set();
+  const out = [];
+  const push = (label) => {
+    if (!label) return;
+    const canonical = _CONCERN_CANONICAL[_norm(label)] || label;
+    const key = _norm(canonical);
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(canonical);
+  };
+  APPOINTMENT_CONCERNS.forEach(push);
+  dbServiceNames.forEach(push);
+  push(prefill);
+  return out;
+};
+
+/** Build the enquiry service list: canonical services (+ prefill if it is a
+ *  known service), General Consultation first, Other last. */
+export const buildEnquiryServices = (prefill = "") => {
+  const list = [...ENQUIRY_SERVICES];
+  const canonical = _CONCERN_CANONICAL[_norm(prefill)];
+  if (canonical && !list.includes(canonical)) list.splice(list.indexOf("Other"), 0, canonical);
+  return list;
+};

@@ -1066,14 +1066,18 @@ async def shutdown_db_client():
 
 app.include_router(api_router)
 
+# CORS: the frontend may be hosted anywhere (Netlify, preview, custom domain).
+# The app authenticates with Bearer tokens (no cookies) for all public flows.
+# CORS_ORIGINS can pin exact origins; the regex additionally allows common
+# static-host subdomains (Netlify previews, Emergent previews, etc.).
 origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
-if not origins:
-    origins = [os.environ.get("FRONTEND_URL", "http://localhost:3000")]
+allow_all = not origins
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
+    allow_origins=origins if origins else ["*"],
+    allow_origin_regex=r"https://([a-z0-9-]+\.)*(netlify\.app|emergentagent\.com|vercel\.app|pages\.dev)",
+    allow_credentials=not allow_all,
     allow_methods=["*"],
     allow_headers=["*"],
 )

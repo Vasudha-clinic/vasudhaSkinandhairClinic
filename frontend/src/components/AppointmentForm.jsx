@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api, useServices } from "@/lib/api";
-import { SESSIONS } from "@/lib/siteConfig";
+import { SESSIONS, buildAppointmentConcerns } from "@/lib/siteConfig";
 
 const PHONE_RE = /^(\+91|0)?[6-9]\d{9}$/;
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
@@ -27,11 +27,10 @@ export default function AppointmentForm({ defaultConcern = "", onDone }) {
   const [serverError, setServerError] = useState("");
   const [done, setDone] = useState(false);
 
-  const concerns = useMemo(() => {
-    const names = services.map((s) => s.name);
-    if (defaultConcern && !names.includes(defaultConcern)) names.unshift(defaultConcern);
-    return names.includes("General Consultation") ? names : [...names, "General Consultation"];
-  }, [services, defaultConcern]);
+  const concerns = useMemo(
+    () => buildAppointmentConcerns(services.map((s) => s.name), defaultConcern),
+    [services, defaultConcern]
+  );
 
   const set = (k) => (e) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
