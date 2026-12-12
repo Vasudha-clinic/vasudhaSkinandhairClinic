@@ -153,6 +153,7 @@ export function AppointmentModalProvider({ children }) {
               <div
                 ref={dialogRef}
                 data-testid="appointment-modal"
+                data-lenis-prevent="true"
                 className="pointer-events-auto flex max-h-[92dvh] min-h-0 w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-sand bg-ivory pb-[env(safe-area-inset-bottom)] shadow-2xl sm:rounded-3xl"
               >
                 <div className="flex shrink-0 items-start justify-between gap-4 border-b border-sand bg-white px-5 py-4 sm:px-6 sm:py-5">
