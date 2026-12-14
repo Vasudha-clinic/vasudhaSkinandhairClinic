@@ -40,7 +40,7 @@ export default function RecordsSection({
       if (s.status) params.set("status", s.status);
       if (s.dateFrom) params.set("date_from", s.dateFrom);
       if (s.dateTo) params.set("date_to", s.dateTo);
-      const data = await adminFetch(`/${endpoint}?${params.toString()}`);
+      const data = await adminFetch(`/admin/${endpoint}?${params.toString()}`);
       setRows({ items: data.items || [], total: data.total || 0 });
     } catch (err) {
       if (err.status !== 401 && err.status !== 403) toast.error(err.message || "Could not load records");
@@ -61,7 +61,7 @@ export default function RecordsSection({
     const prev = rows.items;
     setRows((r) => ({ ...r, items: r.items.map((x) => (x.id === row.id ? { ...x, status: next } : x)) }));
     try {
-      await adminFetch(`/${endpoint}/${row.id}`, { method: "PATCH", body: JSON.stringify({ status: next }) });
+      await adminFetch(`/admin/${endpoint}/${row.id}`, { method: "PATCH", body: JSON.stringify({ status: next }) });
       toast.success(`Status updated to ${next}`);
     } catch (err) {
       setRows((r) => ({ ...r, items: prev }));
@@ -73,7 +73,7 @@ export default function RecordsSection({
     if (!toDelete) return;
     setDeleting(true);
     try {
-      await adminFetch(`/${endpoint}/${toDelete.id}`, { method: "DELETE" });
+      await adminFetch(`/admin/${endpoint}/${toDelete.id}`, { method: "DELETE" });
       toast.success("Record deleted");
       setToDelete(null);
       load();

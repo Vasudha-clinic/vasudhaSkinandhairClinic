@@ -22,6 +22,7 @@ export default function AdminLogin() {
     const next = {};
     if (username.trim().length < 3) next.username = "Enter your admin username";
     if (!password) next.password = "Enter your password";
+    else if (password.length < 6) next.password = "Password must be at least 6 characters";
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -63,7 +64,7 @@ export default function AdminLogin() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-ivory px-5">
       <div className="w-full max-w-md">
-        <form onSubmit={submit} data-testid="admin-login-form" className="rounded-3xl border border-sand bg-white p-8">
+        <form onSubmit={submit} noValidate data-testid="admin-login-form" className="rounded-3xl border border-sand bg-white p-8">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-sage-soft">
             <ShieldCheck className="h-6 w-6 text-sage-dark" aria-hidden="true" />
           </span>

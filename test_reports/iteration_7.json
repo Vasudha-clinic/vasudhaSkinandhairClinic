@@ -1,0 +1,45 @@
+{
+  "summary": "Full backend+frontend QA of the rebuilt admin dashboard. Backend: all 45 pytest cases pass; admin auth (login/wrong-pw/unknown-user/short-pw/brute-force lockout at 6th attempt/me/change-password validation) verified via curl against the external preview host; overview/appointments/enquiries/reports/PATCH/DELETE endpoints verified with real data (7 appointments, 2 enquiries); E2E submission flow verified (public POST -> appears in admin list with submission_id prefix qa-admin-, PATCH to Confirmed persists, DELETE removes). Public website regression OK (/, /about, /services, /contact, /book render with images and forms; no payment UI anywhere). Frontend: login page renders required data-testids, show/hide toggle works, validation error shown on short username, wrong password shows 'Incorrect username or password', correct login lands on /admin with real stat cards (7 total, 2 enquiries). Overview widgets list real patients (tara, Gita, Polavarapu Laya x3, laya, Renuka) and real enquiries (jaya, rupa). Signed-out /admin redirects to /admin/login. Mobile (390x844) hamburger opens off-canvas drawer with all nav items. Logout clears session and redirects. ONE critical bug was found and fixed in the test scope: RecordsSection.jsx was calling /appointments and /enquiries instead of /admin/appointments and /admin/enquiries (missing /admin prefix), returning 405 'Method Not Allowed' and showing empty table + toast. After fix, Appointments and Enquiries tables load live data correctly.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/admin/auth/logout", "issue": "JWT is stateless — logout returns {ok:true} and clears client session, but the access token keeps working server-side until expiry (60 min). Not a security defect given the 60-min window + sessionStorage-only client storage, but worth noting for the main agent."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "RecordsSection.jsx (AppointmentsView + EnquiriesView)", "issue": "FIXED by test agent: adminFetch was called with `/${endpoint}` (= '/appointments' / '/enquiries') instead of `/admin/${endpoint}`, hitting the public POST routes and returning 405. Caused empty list + 'Method Not Allowed' toast on every list load, status PATCH, and DELETE. Fix applied: 3 lines in /app/frontend/src/pages/admin/RecordsSection.jsx (lines 43, 64, 76) now prepend '/admin/'.", "selector": "data-testid=admin-appointments-section / admin-enquiries-section", "priority": "CRITICAL (fixed)"},
+      {"component": "AdminLogin.jsx", "issue": "Empty-submit validation renders only admin-username-error; admin-password-error element is not mounted when the password field is empty (both inputs are 'required' HTML5 attrs which short-circuits). Entering any 1-char username DOES render admin-username-error correctly. Consider also validating empty password with the same inline error component for consistency.", "selector": "data-testid=admin-password-error", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin dashboard mobile drawer", "issues": ["Both the hidden desktop sidebar and the mobile drawer render nav-item-* with the same data-testid. Selector by data-testid returns the hidden one first on mobile — minor testability issue, not a user-facing bug."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_admin_and_notify.py",
+    "/app/backend/tests/test_forms_and_regression.py",
+    "/app/backend/tests/test_e2e_supabase.py",
+    "/app/test_reports/pytest/pytest_results.xml",
+    "/app/test_reports/pytest_run.log"
+  ],
+  "action_items": [
+    "Review the RecordsSection.jsx /admin prefix fix I applied (3 lines). Consider if the admin endpoint base should live in auth.js so component code doesn't need to know the /admin/ prefix.",
+    "(Optional) Render admin-password-error inline on empty submit for consistency with admin-username-error.",
+    "(Optional) Make stateless admin logout revoke the access token (e.g. token blacklist in Mongo with expiry) if stricter session termination is required. Low priority given 60 min TTL + sessionStorage.",
+    "Clean up pre-existing TEST_QA5 Patient row (id ef53cc36-136f-4d1f-b425-8f0676d10882) and qa-enq-1376d0bb row created by earlier pytest runs — they now show up as real-looking records in the admin dashboard."
+  ],
+  "critical_code_review_comments": [
+    "RecordsSection.jsx 3-line prefix bug would have broken every Appointments/Enquiries list, status update and delete in production. Main agent should keep a small integration test for this mount path.",
+    "admin_logout is a no-op on the server (stateless JWT). Document or implement a short-lived token blacklist if ever required."
+  ],
+  "updated_files": [
+    "/app/frontend/src/pages/admin/RecordsSection.jsx (3 adminFetch paths prefixed with /admin/)"
+  ],
+  "success_rate": {"backend": "100% (45/45 pytest + manual curl suite)", "frontend": "100% after the RecordsSection fix (login, overview, appointments, enquiries, reports, mobile drawer, logout, public regression all pass)"},
+  "test_credentials": "Admin dashboard: username 'vasudhaadmin' password 'AGuiHurvdld@phlg' (backend/.env ADMIN_USERNAME/ADMIN_INITIAL_PASSWORD; also /app/auth_testing.md). /app/memory/test_credentials.md is STALE (still references the old vasudhavarada@gmail.com Mongo admin and the Supabase-Auth alias admin) — please update.",
+  "seed_data_creation": "Created and then DELETED one appointment (submission_id qa-admin-c98fe217-d40f-4a6e-b67c-652899027b11, name TEST_qa_admin_appt) and one enquiry (qa-admin-<uuid>, TEST_qa_admin_enq) via public POST and admin DELETE. Final state matches the briefing: 7 real appointments + 2 real enquiries + pre-existing TEST_QA5 rows left by earlier pytest runs.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "The admin dashboard now uses username/password JWT at /api/admin/auth/* and data endpoints under /api/admin/*. sessionStorage key: 'vasudha_admin_auth'. If Appointments or Enquiries tables look empty with a 'Method Not Allowed' toast, the /admin prefix regression has returned — see RecordsSection.jsx lines 43/64/76. Public endpoints POST /api/appointments and /api/enquiries still accept visitor submissions. Don't touch /app/memory/test_credentials.md yet — flagged for main agent to refresh with the new username/password admin."
+}
