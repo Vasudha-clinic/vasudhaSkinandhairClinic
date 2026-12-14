@@ -1137,14 +1137,44 @@ app.include_router(api_router)
 # The app authenticates with Bearer tokens (no cookies) for all public flows.
 # CORS_ORIGINS can pin exact origins; the regex additionally allows common
 # static-host subdomains (Netlify previews, Emergent previews, etc.).
-origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
-allow_all = not origins
+
+# ---------------------------------------------------------------------------
+# CORS CONFIGURATION
+# ---------------------------------------------------------------------------
+
+origins = [
+    "https://vasudhaskinandhairclinic.com",
+    "https://www.vasudhaskinandhairclinic.com",
+    "http://localhost:3000",
+    "http://localhost:5173",
+]
+
+# Allow additional origins configured in Render environment variables.
+extra_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.environ.get("CORS_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
+origins = list(dict.fromkeys(origins + extra_origins))
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins if origins else ["*"],
-    allow_origin_regex=r"https://([a-z0-9-]+\.)*(netlify\.app|emergentagent\.com|vercel\.app|pages\.dev)",
-    allow_credentials=not allow_all,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=[
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS",
+    ],
+    allow_headers=[
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "X-Requested-With",
+    ],
 )
+
