@@ -4,12 +4,12 @@ import Seo from "@/components/Seo";
 import { Reveal, FadeIn } from "@/components/Reveal";
 
 const HIGHLIGHTED_SERVICES = [
-  { name: "Chemical Peels", desc: "Professional peels that brighten dull skin, fade marks and smooth rough texture.", img: "https://images.pexels.com/photos/10600175/pexels-photo-10600175.jpeg?auto=compress&cs=tinysrgb&w=800" },
-  { name: "Anti-Ageing Care", desc: "Safe treatments that soften fine lines and keep your skin looking naturally youthful.", img: "https://images.pexels.com/photos/7581575/pexels-photo-7581575.jpeg?auto=compress&cs=tinysrgb&w=800" },
-  { name: "PRP & GFC Hair Therapy", desc: "Growth-factor therapy using your own blood to strengthen and regrow thinning hair.", img: "https://images.pexels.com/photos/38595833/pexels-photo-38595833.jpeg?auto=compress&cs=tinysrgb&w=800" },
-  { name: "Acne & Pimple Care", desc: "Medical treatment for active acne and breakouts to calm and clear your skin.", img: "https://images.pexels.com/photos/5701545/pexels-photo-5701545.jpeg?auto=compress&cs=tinysrgb&w=800" },
-  { name: "Pigmentation Correction", desc: "Targeted care for dark spots, uneven tone and tanning for clearer, brighter skin.", img: "https://images.pexels.com/photos/7446669/pexels-photo-7446669.jpeg?auto=compress&cs=tinysrgb&w=800" },
-  { name: "Hair Fall Treatments", desc: "A proper diagnosis of your hair fall, followed by a treatment plan that actually works.", img: "https://images.pexels.com/photos/28994388/pexels-photo-28994388.jpeg?auto=compress&cs=tinysrgb&w=800" },
+  { name: "Chemical Peels", description: "Professional peels that brighten dull skin, fade marks and smooth rough texture.", image: "https://images.pexels.com/photos/10600175/pexels-photo-10600175.jpeg?auto=compress&cs=tinysrgb&w=800" },
+  { name: "Anti-Ageing Care", description: "Safe treatments that soften fine lines and keep your skin looking naturally youthful.", image: "https://images.pexels.com/photos/7581575/pexels-photo-7581575.jpeg?auto=compress&cs=tinysrgb&w=800" },
+  { name: "PRP & GFC Hair Therapy", description: "Growth-factor therapy using your own blood to strengthen and regrow thinning hair.", image: "https://images.pexels.com/photos/38595833/pexels-photo-38595833.jpeg?auto=compress&cs=tinysrgb&w=800" },
+  { name: "Acne & Pimple Care", description: "Medical treatment for active acne and breakouts to calm and clear your skin.", image: "https://images.pexels.com/photos/5701545/pexels-photo-5701545.jpeg?auto=compress&cs=tinysrgb&w=800" },
+  { name: "Pigmentation Correction", description: "Targeted care for dark spots, uneven tone and tanning for clearer, brighter skin.", image: "https://images.pexels.com/photos/7446669/pexels-photo-7446669.jpeg?auto=compress&cs=tinysrgb&w=800" },
+  { name: "Hair Fall Treatments", description: "A proper diagnosis of your hair fall, followed by a treatment plan that actually works.", image: "https://images.pexels.com/photos/28994388/pexels-photo-28994388.jpeg?auto=compress&cs=tinysrgb&w=800" },
 ];
 
 export default function Services() {
@@ -19,7 +19,7 @@ export default function Services() {
   return (
     <>
       <Seo
-        title="Skin & Hair Treatments — Vasudha Skin & Hair Clinic"
+        title="Skin & Hair Treatments - Vasudha Skin & Hair Clinic"
         description="Explore dermatology treatments at Vasudha Skin and Hair Clinic, Visakhapatnam — acne care, hair-loss therapy, pigmentation treatment, chemical peels, PRP & GFC and more."
       />
       <section className="container-x pb-10 pt-28 lg:pt-36">
@@ -45,7 +45,7 @@ export default function Services() {
               >
                 <div className="relative h-44 overflow-hidden">
                   <img
-                    src={t.img}
+                    src={t.image}
                     alt={t.name}
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -56,7 +56,7 @@ export default function Services() {
                 </div>
                 <div className="flex flex-1 flex-col p-6">
                   <h3 className="font-serif text-xl leading-snug text-ink">{t.name}</h3>
-                  <p className="mt-2.5 flex-1 text-sm leading-relaxed text-smoke">{t.desc}</p>
+                  <p className="mt-2.5 flex-1 text-sm leading-relaxed text-smoke">{t.description}</p>
                   <button
                     type="button"
                     onClick={() => openModal(t.name)}
@@ -76,7 +76,7 @@ export default function Services() {
               Not sure which treatment you need?
             </h2>
             <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-smoke">
-              Book a consultation with Dr. Vasudha Varada — she will examine your skin or hair concern and
+              Book a consultation with Dr. Vasudha Varada - she will examine your skin or hair concern and
               recommend the right course of treatment.
             </p>
             <button type="button" onClick={() => openModal()} data-testid="services-book-consultation-button" className="btn-primary btn-glow mt-8">
