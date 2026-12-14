@@ -22,7 +22,7 @@ export default function WhatsAppFloat() {
       transition={{ delay: 1.2, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       whileHover={{ scale: 1.06 }}
       whileTap={{ scale: 0.96 }}
-      className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-full bg-[#25D366] py-3 pl-4 pr-5 text-white shadow-xl shadow-[#25D366]/30"
+      className="fixed bottom-28 right-5 z-50 flex items-center gap-2.5 rounded-full bg-[#25D366] py-3 pl-4 pr-5 text-white shadow-xl shadow-[#25D366]/30"
     >
       <WhatsAppIcon className="h-6 w-6" />
       <span className="hidden text-sm font-semibold sm:inline">WhatsApp Us</span>
