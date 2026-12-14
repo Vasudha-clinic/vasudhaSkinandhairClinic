@@ -77,7 +77,6 @@ ADMIN_REFRESH_TTL_DAYS = 7
 # managed proxy as fallback. All keys stay server-side.
 # ---------------------------------------------------------------------------
 EMAIL_BASE_URL = "https://integrations.emergentagent.com"
-EMAIL_KEY = os.environ["EMERGENT_EMAIL_KEY"]
 EMAIL_FROM_NAME = os.environ["EMAIL_FROM_NAME"]
 EMAIL_REPLY_TO = os.environ.get("EMAIL_REPLY_TO")
 
