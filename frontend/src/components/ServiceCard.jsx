@@ -13,9 +13,9 @@ export default function ServiceCard({ service, index = 0 }) {
       className="group flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-3xl border border-sand bg-white text-left transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-gold/50 hover:shadow-xl hover:shadow-ink/5"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-sand/40">
-        {service.img && !imgFailed ? (
+        {service.img || service.image && !imgFailed ? (
           <img
-            src={service.img}
+            src={service.img || service.image}
             alt={service.name}
             loading="lazy"
             onError={() => setImgFailed(true)}

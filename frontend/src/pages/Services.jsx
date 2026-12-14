@@ -45,9 +45,12 @@ export default function Services() {
               >
                 <div className="relative h-44 overflow-hidden">
                   <img
-                    src={t.img}
+                    src={t.img || t.image}
                     alt={t.name}
                     loading="lazy"
+                    onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                    }}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <span className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1 font-serif text-sm italic text-ink/80 backdrop-blur-sm">

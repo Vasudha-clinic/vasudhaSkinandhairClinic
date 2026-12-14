@@ -18,12 +18,12 @@ export const SITE = {
   facebook: "https://www.facebook.com/p/Vasudha-Skin-and-Hair-clinic-61582451735640/",
   mapsLink: "https://share.google/NPgGrU7A1guC9Wydy",
   mapsEmbed: "https://maps.google.com/maps?q=17.7481451,83.2599816&z=17&output=embed",
-  hoursLine: "Consultation Hours: 11:00 AM to 2:00 PM and 5:30 PM to 8:30 PM",
+  hoursLine: "Consultation Hours: 11:00 AM to 1:30 PM and 5:30 PM to 8:30 PM",
 };
 
 import { Sparkles, Scissors, Stethoscope } from "lucide-react";
 
-export const SESSIONS = ["Morning: 11:00 AM to 2:00 PM", "Evening: 5:30 PM to 8:30 PM"];
+export const SESSIONS = ["Morning: 11:00 AM to 1:30 PM", "Evening: 5:30 PM to 8:30 PM"];
 
 export const EXPERTISE_CATEGORIES = [
   {
