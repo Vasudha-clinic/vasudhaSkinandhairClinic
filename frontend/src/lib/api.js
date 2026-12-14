@@ -5,20 +5,6 @@ export const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 export const api = axios.create({ baseURL: API, withCredentials: true });
 
-api.interceptors.response.use(undefined, async (error) => {
-  const config = error.config || {};
-  if (error.response?.status === 401 && !config._retried && !config.url.includes("/auth/")) {
-    config._retried = true;
-    try {
-      await api.post("/auth/refresh");
-      return api(config);
-    } catch {
-      // fall through
-    }
-  }
-  return Promise.reject(error);
-});
-
 export const formatApiError = (e, fallback = "Something went wrong. Please try again.") => {
   const d = e?.response?.data?.detail;
   if (d == null) return e?.message || fallback;

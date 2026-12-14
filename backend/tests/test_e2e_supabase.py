@@ -265,22 +265,20 @@ class TestSupabaseE2E:
         assert isinstance(r.json(), list) and len(r.json()) >= 1
 
     def test_regression_admin_login_and_enquiries(self):
-        # legacy Mongo admin auth uses a Secure session cookie -> must run over https;
-        # retry a few times for the preview host's transient 502s
+        # rebuilt admin auth: username/password -> JWT Bearer, works over any host
         import random
-        import time as _t
-        ext = "https://vasudha-skincare--8yejh9x7.preview.emergentagent.com/api"
         s = requests.Session()
-        r = s.post(f"{ext}/auth/login",
-                   json={"email": "vasudhavarada@gmail.com", "password": "VasudhaClinic@2025"},
-                   timeout=15)
+        r = s.post(f"{API}/admin/auth/login", json={"username": "vasudhaadmin", "password": "AGuiHurvdld@phlg"}, timeout=15)
         assert r.status_code == 200, r.text
+        token = r.json()["access_token"]
         for _ in range(4):
-            r2 = s.get(f"{ext}/admin/enquiries", timeout=15)
+            r2 = s.get(f"{API}/admin/overview", headers={"Authorization": f"Bearer {token}"}, timeout=15)
             if r2.status_code != 502:
                 break
+            import time as _t
             _t.sleep(2 + random.random() * 3)
-        assert r2.status_code == 200
+        assert r2.status_code == 200, r2.text
+        assert r2.json()["ok"] is True
 
 
 def teardown_module(module=None):

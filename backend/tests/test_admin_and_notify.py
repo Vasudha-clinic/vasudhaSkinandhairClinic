@@ -72,32 +72,69 @@ def _get_with_retry(url, headers=None, attempts=4):
 
 
 class TestAdminGating:
+    def test_admin_login_correct_credentials(self):
+        import re as _re
+        env = {}
+        for line in Path("/app/backend/.env").read_text().splitlines():
+            m = _re.match(r'([A-Z_]+)="?(.*?)"?\s*$', line.strip())
+            if m:
+                env[m.group(1)] = m.group(2)
+        r = requests.post(f"{API}/admin/auth/login", json={"username": env["ADMIN_USERNAME"], "password": env["ADMIN_INITIAL_PASSWORD"]}, timeout=30)
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body.get("ok") is True
+        assert body.get("access_token") and body.get("refresh_token")
+        assert body["user"]["username"] == env["ADMIN_USERNAME"]
+
     def test_admin_login_wrong_password_401(self):
-        r = _post_with_retry(f"{API}/admin/auth/login", {"identifier": "vasudhaskinandhairclinic", "password": "anything123"})
+        r = _post_with_retry(f"{API}/admin/auth/login", {"username": "vasudhaadmin", "password": "wrong-password-123"})
+        assert r.status_code == 401, r.text
+        assert "Incorrect username or password" in r.text
+        assert "Traceback" not in r.text
+
+    def test_admin_login_unknown_username_401(self):
+        r = _post_with_retry(f"{API}/admin/auth/login", {"username": "no-such-admin", "password": "whatever123"})
+        assert r.status_code == 401, r.text
+        assert "Incorrect username or password" in r.text
+
+    def test_admin_login_short_password_counts_toward_lockout(self):
+        """A short wrong password must 401 (not bounce off validation) so every
+        guess reaches the brute-force counter."""
+        r = _post_with_retry(f"{API}/admin/auth/login", {"username": "vasudhaadmin", "password": "abc"}, headers=_ip_header("shortpw"))
+        assert r.status_code in (401, 429), r.text
+
+    def test_admin_overview_no_token_401(self):
+        r = _get_with_retry(f"{API}/admin/overview")
         assert r.status_code == 401, r.text
         assert "Traceback" not in r.text
-        assert "File \"" not in r.text
 
-    def test_admin_login_unknown_identifier_401(self):
-        r = _post_with_retry(f"{API}/admin/auth/login", {"identifier": "some@email.com", "password": "another123"})
+    def test_admin_overview_garbage_token_401(self):
+        r = _get_with_retry(f"{API}/admin/overview", headers={"Authorization": "Bearer garbage.token.value"})
         assert r.status_code == 401, r.text
 
-    def test_admin_submissions_no_token_401(self):
+    def test_admin_appointments_no_token_401(self):
+        r = _get_with_retry(f"{API}/admin/appointments")
+        assert r.status_code == 401, r.text
+
+    def test_admin_appointments_garbage_token_401(self):
+        r = _get_with_retry(f"{API}/admin/appointments", headers={"Authorization": "Bearer xxx"})
+        assert r.status_code == 401, r.text
+
+    def test_admin_enquiries_garbage_token_401(self):
+        r = _get_with_retry(f"{API}/admin/enquiries", headers={"Authorization": "Bearer yyy"})
+        assert r.status_code == 401, r.text
+
+    def test_admin_reports_garbage_token_401(self):
+        r = _get_with_retry(f"{API}/admin/reports", headers={"Authorization": "Bearer zzz"})
+        assert r.status_code == 401, r.text
+
+    def test_admin_status_update_garbage_token_401(self):
+        r = requests.patch(f"{API}/admin/appointments/00000000-0000-0000-0000-000000000000", json={"status": "Confirmed"}, headers={"Authorization": "Bearer bad"}, timeout=30)
+        assert r.status_code == 401, r.text
+
+    def test_old_admin_endpoints_removed(self):
         r = _get_with_retry(f"{API}/admin/submissions?tab=appointments")
-        assert r.status_code == 401, r.text
-        assert "Traceback" not in r.text
-
-    def test_admin_submissions_garbage_token_401(self):
-        r = _get_with_retry(f"{API}/admin/submissions", headers={"Authorization": "Bearer garbage.token.value"})
-        assert r.status_code == 401, r.text
-
-    def test_admin_stats_no_token_401(self):
-        r = _get_with_retry(f"{API}/admin/stats?tab=enquiries")
-        assert r.status_code == 401, r.text
-
-    def test_admin_stats_garbage_token_401(self):
-        r = _get_with_retry(f"{API}/admin/stats", headers={"Authorization": "Bearer xxx"})
-        assert r.status_code == 401, r.text
+        assert r.status_code in (401, 404), r.text
 
 
 # ------------------------- Alert email HTML (code-level) -------------------------

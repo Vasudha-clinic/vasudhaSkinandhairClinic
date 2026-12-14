@@ -30,8 +30,8 @@ assert BASE_URL, "REACT_APP_BACKEND_URL must be set"
 
 API = "http://localhost:8001/api"  # same backend; the external host adds intermittent CF 502s
 
-ADMIN_EMAIL = "vasudhavarada@gmail.com"
-ADMIN_PASSWORD = "VasudhaClinic@2025"
+ADMIN_USERNAME = "vasudhaadmin"
+ADMIN_INITIAL_PASSWORD = "AGuiHurvdld@phlg"
 
 TEST_NAME = f"TEST_User_{uuid.uuid4().hex[:6]}"
 TEST_PHONE = "9876543210"
@@ -180,20 +180,22 @@ class TestRegression:
         assert "_id" not in data[0]
 
     def test_admin_login_and_enquiries(self):
-        # legacy Mongo admin auth uses a Secure session cookie, so this flow
-        # must run over https (the external preview host)
-        ext = BASE_URL if BASE_URL.startswith("https://") else API.replace("http://localhost:8001", "")
+        # rebuilt admin auth: username/password -> JWT Bearer session
         s = requests.Session()
-        r = s.post(f"{ext}/api/auth/login" if ext.startswith("https://") else f"{API}/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
+        r = s.post(f"{API}/admin/auth/login", json={"username": ADMIN_USERNAME, "password": ADMIN_INITIAL_PASSWORD})
         assert r.status_code == 200, r.text
         body = r.json()
-        assert body.get("role") == "admin"
-        r2 = s.get(f"{ext}/api/admin/enquiries" if ext.startswith("https://") else f"{API}/admin/enquiries")
+        assert body.get("ok") is True
+        token = body["access_token"]
+        r2 = s.get(f"{API}/admin/auth/me", headers={"Authorization": f"Bearer {token}"})
         assert r2.status_code == 200, r2.text
-        assert isinstance(r2.json(), list)
+        assert r2.json()["user"]["username"] == ADMIN_USERNAME
+        r3 = s.get(f"{API}/admin/enquiries", headers={"Authorization": f"Bearer {token}"})
+        assert r3.status_code == 200, r3.text
+        assert isinstance(r3.json()["items"], list)
 
     def test_admin_login_invalid(self):
-        r = requests.post(f"{API}/auth/login", json={"email": ADMIN_EMAIL, "password": "wrong-password-xyz"})
+        r = requests.post(f"{API}/admin/auth/login", json={"username": ADMIN_USERNAME, "password": "wrong-password-xyz"})
         assert r.status_code == 401
 
 

@@ -15,7 +15,7 @@ from database import DATABASE_URL as _RAW_URL, encode_dsn_password
 
 load_dotenv(Path(__file__).parent / ".env")
 
-SQL_PATH = Path("/app/supabase/migration_forms.sql")
+SQL_PATH = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/app/supabase/migration_forms.sql")
 
 
 async def main() -> None:

@@ -1,274 +1,199 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { CalendarDays, MessageSquare, LogOut, RefreshCw, Search } from "lucide-react";
+import { BarChart3, CalendarClock, Globe, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquare, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { api } from "@/lib/api";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { adminFetch, clearAuth, readAuth } from "@/pages/admin/auth";
 import { SITE } from "@/lib/siteConfig";
-import { ADMIN_AUTH_KEY } from "@/pages/AdminLogin";
+import OverviewSection from "@/pages/admin/OverviewSection";
+import AppointmentsView from "@/pages/admin/AppointmentsView";
+import EnquiriesView from "@/pages/admin/EnquiriesView";
+import ReportsSection from "@/pages/admin/ReportsSection";
 
-const REFRESH_MS = 30000;
-
-const TABS = [
-  { key: "appointments", label: "Appointments", icon: CalendarDays },
-  { key: "enquiries", label: "Enquiries", icon: MessageSquare },
+const NAV = [
+  { key: "overview", label: "Overview", icon: LayoutDashboard, testid: "nav-item-overview" },
+  { key: "appointments", label: "Appointments", icon: CalendarClock, testid: "nav-item-appointments" },
+  { key: "enquiries", label: "Enquiries", icon: MessageSquare, testid: "nav-item-enquiries" },
+  { key: "reports", label: "Reports", icon: BarChart3, testid: "nav-item-reports" },
 ];
 
-const STATUS_OPTIONS = {
-  appointments: ["", "Pending", "Confirmed", "Declined"],
-  enquiries: ["", "New", "Done"],
+const SECTION_META = {
+  overview: { title: "Dashboard Overview" },
+  appointments: { title: "Appointments" },
+  enquiries: { title: "Enquiries" },
+  reports: { title: "Reports" },
 };
 
-const readAuth = () => {
-  try {
-    const raw = sessionStorage.getItem(ADMIN_AUTH_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
-    return parsed && parsed.access_token ? parsed : null;
-  } catch {
-    return null;
-  }
-};
+function ChangePasswordDialog({ open, onOpenChange }) {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-const toIST = (value) => {
-  if (!value) return "-";
-  try {
-    return new Date(value).toLocaleString("en-IN", {
-      timeZone: "Asia/Kolkata",
-      day: "2-digit", month: "short", year: "numeric",
-      hour: "2-digit", minute: "2-digit", hour12: true,
-    });
-  } catch {
-    return "-";
-  }
-};
-
-function authedGet(url) {
-  const auth = readAuth();
-  if (!auth) throw Object.assign(new Error("No session"), { response: { status: 401 } });
-  return api.get(url, { headers: { Authorization: `Bearer ${auth.access_token}` } });
-}
-
-function CountCard({ label, value, testid }) {
-  return (
-    <div className="rounded-2xl border border-sand bg-white p-5" data-testid={testid}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-smoke">{label}</p>
-      <p className="mt-1.5 font-serif text-3xl text-ink">{value}</p>
-      <p className="mt-1 text-xs text-smoke">submissions</p>
-    </div>
-  );
-}
-
-function NotificationBadge({ status }) {
-  const map = {
-    sent: { label: "Alert sent", cls: "bg-sage-soft text-sage-dark" },
-    pending: { label: "Alert pending", cls: "bg-amber-100 text-amber-800" },
-    retrying: { label: "Alert retrying", cls: "bg-amber-100 text-amber-800" },
-    failed: { label: "Alert failed — review", cls: "bg-red-100 text-red-700" },
+  const close = (v) => {
+    if (!v) { setCurrent(""); setNext(""); setConfirm(""); setError(""); }
+    onOpenChange(v);
   };
-  const v = map[status] || { label: "No alert", cls: "bg-sand text-smoke" };
-  return <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${v.cls}`} data-testid={`notification-status-${status || "none"}`}>{v.label}</span>;
-}
 
-function RecordCard({ tab, row, index }) {
-  const fields =
-    tab === "appointments"
-      ? [["Name", row.name], ["Phone", row.phone], ["Email", row.email], ["Concern", row.concern], ["Preferred date", row.preferred_date], ["Session", row.preferred_session], ["Message", row.message]]
-      : [["Name", row.name], ["Phone", row.phone], ["Email", row.email], ["Subject", row.subject], ["Message", row.message]];
+  const submit = async (e) => {
+    e.preventDefault();
+    if (next.length < 8) { setError("New password must be at least 8 characters"); return; }
+    if (next !== confirm) { setError("New passwords do not match"); return; }
+    setBusy(true);
+    try {
+      await adminFetch("/admin/auth/change-password", { method: "POST", body: JSON.stringify({ current_password: current, new_password: next }) });
+      toast.success("Password updated. Use it the next time you sign in.");
+      close(false);
+    } catch (err) {
+      setError(err.message || "Could not update password");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <div className="rounded-2xl border border-sand bg-white p-5" data-testid={`${tab}-record-card-${index}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-serif text-lg text-ink">{row.name}</p>
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="rounded-full border-sand text-[11px] text-smoke">{row.status}</Badge>
-          <NotificationBadge status={row.notification_status} />
-        </div>
-      </div>
-      <dl className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
-        {fields.map(([k, v]) => v ? (
-          <div key={k} className="text-sm"><dt className="inline font-semibold text-ink/70">{k}: </dt><dd className="inline text-smoke">{v}</dd></div>
-        ) : null)}
-      </dl>
-      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-smoke">
-        <span data-testid={`${tab}-record-time-${index}`}>Received {toIST(row.submitted_at || row.created_at)}</span>
-        <span className="font-mono">Ref {String(row.id).slice(0, 8)}</span>
-        {row.consent ? <span>Consent: yes</span> : null}
-        {tab === "appointments" && row.preferred_session ? <span>{row.preferred_session}</span> : null}
-      </div>
-    </div>
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent className="max-w-md rounded-3xl border-sand bg-white" data-testid="admin-change-password-dialog">
+        <DialogHeader>
+          <DialogTitle className="font-serif text-2xl text-ink">Change password</DialogTitle>
+          <DialogDescription>Choose a strong password of at least 8 characters.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} className="space-y-4" data-testid="admin-change-password-form">
+          <div className="space-y-2">
+            <Label htmlFor="cp-current">Current password</Label>
+            <Input id="cp-current" data-testid="admin-current-password-input" type="password" required value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="cp-next">New password</Label>
+            <Input id="cp-next" data-testid="admin-new-password-input" type="password" required minLength={8} value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="cp-confirm">Confirm new password</Label>
+            <Input id="cp-confirm" data-testid="admin-confirm-password-input" type="password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+          </div>
+          {error ? <p data-testid="admin-change-password-error" className="text-xs font-medium text-red-600">{error}</p> : null}
+          <DialogFooter className="flex-row gap-2 sm:justify-end">
+            <Button type="button" variant="outline" data-testid="admin-change-password-cancel" onClick={() => close(false)} className="rounded-full">Cancel</Button>
+            <Button type="submit" data-testid="admin-change-password-submit" disabled={busy} className="rounded-full bg-coral text-white hover:bg-coral-dark">{busy ? "Saving..." : "Update password"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 export default function Admin() {
   const navigate = useNavigate();
+  const [section, setSection] = useState("overview");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [showPw, setShowPw] = useState(false);
   const [auth, setAuth] = useState(() => readAuth());
-  const [tab, setTab] = useState("appointments");
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [page, setPage] = useState(1);
-  const [list, setList] = useState({ items: [], total: 0 });
-  const [stats, setStats] = useState(null);
-  const [lastUpdated, setLastUpdated] = useState(null);
-  const [stale, setStale] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const stateRef = useRef({ tab, search, status, dateFrom, dateTo, page });
-  stateRef.current = { tab, search, status, dateFrom, dateTo, page };
-
-  const clearSession = useCallback(() => {
-    sessionStorage.removeItem(ADMIN_AUTH_KEY);
-    setAuth(null);
-    setList({ items: [], total: 0 });
-    setStats(null);
-    navigate("/admin/login", { replace: true });
-  }, [navigate]);
-
-  const load = useCallback(async () => {
-    const s = stateRef.current;
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({ page: String(s.page), per_page: "25" });
-      if (s.search.trim()) params.set("q", s.search.trim());
-      if (s.status) params.set("status", s.status);
-      if (s.dateFrom) params.set("date_from", s.dateFrom);
-      if (s.dateTo) params.set("date_to", s.dateTo);
-      const [listRes, statsRes] = await Promise.all([
-        authedGet(`/admin/submissions?tab=${s.tab}&${params}`),
-        authedGet(`/admin/stats?tab=${s.tab}`),
-      ]);
-      // only apply if the filters/tab haven't changed while in flight
-      const cur = stateRef.current;
-      if (cur.tab !== s.tab || cur.page !== s.page || cur.search !== s.search || cur.status !== s.status) {
-        return;
-      }
-      setList(listRes.data);
-      setStats(statsRes.data);
-      setLastUpdated(new Date());
-      setStale(false);
-    } catch (err) {
-      const statusCode = err?.response?.status;
-      if (statusCode === 401 || statusCode === 403) {
-        toast.error(statusCode === 403 ? "This account is not authorised." : "Session expired. Please sign in again.");
-        clearSession();
-        return;
-      }
-      setStale(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [clearSession]);
 
   useEffect(() => {
-    if (!auth) return;
-    load();
-    const interval = setInterval(load, REFRESH_MS);
-    return () => clearInterval(interval);
+    if (!auth) { navigate("/admin/login", { replace: true }); return; }
+    // validate the token on entry; adminFetch silently refreshes once on 401
+    adminFetch("/admin/auth/me").catch(() => {
+      clearAuth();
+      navigate("/admin/login", { replace: true });
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, page, search, status, dateFrom, dateTo, auth]);
+  }, []);
 
-  if (!auth) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-ivory px-5">
-        <div className="max-w-sm rounded-3xl border border-sand bg-white p-8 text-center">
-          <h1 className="font-serif text-2xl text-ink">Sign in required</h1>
-          <Button data-testid="admin-go-login-button" onClick={() => navigate("/admin/login", { replace: true })} className="mt-5 rounded-full bg-coral px-6 py-2.5 text-sm font-semibold text-white hover:bg-coral-dark">Go to sign in</Button>
+  const logout = async () => {
+    try { await adminFetch("/admin/auth/logout", { method: "POST" }); } catch { /* session cleared regardless */ }
+    clearAuth();
+    toast.success("Signed out");
+    navigate("/admin/login", { replace: true });
+  };
+
+  if (!auth) return null;
+
+  const sidebar = (
+    <div className="flex h-full flex-col bg-[#1D2823] text-ivory" data-testid="admin-sidebar">
+      <div className="flex items-center gap-3 px-6 py-6">
+        <img src="/assets/logo.webp" alt="Clinic logo" className="h-10 w-10 rounded-full bg-white p-0.5" />
+        <div>
+          <p className="font-serif text-lg leading-tight">Clinic Dashboard</p>
+          <p className="text-[11px] text-ivory/60">Vasudha Skin &amp; Hair Clinic</p>
         </div>
       </div>
-    );
-  }
-
-  const totalPages = Math.max(1, Math.ceil(list.total / 25));
+      <nav className="mt-2 flex-1 space-y-1 px-3" aria-label="Admin sections">
+        {NAV.map(({ key, label, icon: Icon, testid }) => (
+          <button
+            key={key}
+            type="button"
+            data-testid={testid}
+            onClick={() => { setSection(key); setDrawerOpen(false); }}
+            className={`flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors duration-150 ${section === key ? "bg-[#2A3B34] text-white" : "text-ivory/75 hover:bg-[#2A3B34]/60 hover:text-white"}`}
+          >
+            <Icon className="h-4 w-4" aria-hidden="true" /> {label}
+          </button>
+        ))}
+      </nav>
+      <div className="space-y-1 border-t border-white/10 px-3 py-4">
+        <button type="button" data-testid="admin-change-password-nav" onClick={() => { setPwOpen(true); setDrawerOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold text-ivory/75 hover:bg-[#2A3B34]/60 hover:text-white">
+          <KeyRound className="h-4 w-4" aria-hidden="true" /> Change password
+        </button>
+        <a href="/" data-testid="admin-view-site-link" className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold text-ivory/75 hover:bg-[#2A3B34]/60 hover:text-white">
+          <Globe className="h-4 w-4" aria-hidden="true" /> View website
+        </a>
+        <button type="button" data-testid="admin-logout-button" onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold text-red-200 hover:bg-red-500/20">
+          <LogOut className="h-4 w-4" aria-hidden="true" /> Logout
+        </button>
+        <p className="flex items-center gap-2 px-4 pt-2 text-[11px] text-ivory/50"><ShieldCheck className="h-3 w-3" aria-hidden="true" /> Signed in as {auth.username || "admin"}</p>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-ivory" data-testid="admin-dashboard">
-      <header className="border-b border-sand bg-white">
-        <div className="container-x flex flex-wrap items-center justify-between gap-4 py-5">
-          <div className="flex items-center gap-3">
-            <img src="/assets/logo.webp" alt="Clinic logo" className="h-11 w-11 rounded-full" />
-            <div>
-              <p className="font-serif text-lg leading-tight text-ink">Clinic Dashboard</p>
-              <p className="text-xs text-smoke">{SITE.fullName}</p>
+    <div className="min-h-screen bg-[#FAF9F6]" data-testid="admin-dashboard">
+      <div className="flex min-h-screen">
+        <aside className="hidden w-64 shrink-0 lg:block">{sidebar}</aside>
+
+        {drawerOpen ? (
+          <div className="fixed inset-0 z-[90] lg:hidden">
+            <div className="absolute inset-0 bg-ink/50" onClick={() => setDrawerOpen(false)} aria-hidden="true" data-testid="admin-sidebar-backdrop" />
+            <div className="absolute inset-y-0 left-0 w-72 shadow-2xl">
+              {sidebar}
+              <button type="button" data-testid="admin-sidebar-close" onClick={() => setDrawerOpen(false)} aria-label="Close menu" className="absolute right-3 top-4 rounded-full bg-white/10 p-2 text-white">
+                <X className="h-4 w-4" />
+              </button>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="text-right text-xs text-smoke" data-testid="admin-last-updated">
-              {stale ? (
-                <span className="font-semibold text-amber-700" data-testid="admin-stale-indicator">Data may be stale — refresh failed</span>
-              ) : lastUpdated ? (
-                <>Updated {toIST(lastUpdated.toISOString())}</>
-              ) : null}
+        ) : null}
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex h-16 items-center justify-between gap-3 border-b border-[#E8E2D9] bg-white/90 px-4 backdrop-blur-md lg:px-8">
+            <div className="flex items-center gap-3">
+              <button type="button" data-testid="admin-sidebar-toggle" onClick={() => setDrawerOpen(true)} aria-label="Open menu" className="rounded-full border border-sand p-2 text-ink lg:hidden">
+                <Menu className="h-4 w-4" />
+              </button>
+              <div>
+                <h1 className="font-serif text-xl text-ink" data-testid="admin-page-title">{SECTION_META[section].title}</h1>
+                <p className="hidden text-xs text-smoke sm:block">{SITE.fullName} · Admin</p>
+              </div>
             </div>
-            <Button variant="outline" size="sm" data-testid="admin-refresh-button" onClick={load} className="rounded-full">
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh
-            </Button>
-            <Button variant="outline" size="sm" data-testid="admin-logout-button" onClick={async () => {
-              try { await api.post("/admin/auth/logout", {}, { headers: { Authorization: `Bearer ${auth.access_token}` } }); } catch { /* ignore */ }
-              clearSession();
-            }} className="rounded-full">
-              <LogOut className="h-4 w-4" /> Logout
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <div className="container-x py-8 lg:py-12">
-        <div className="flex gap-2">
-          {TABS.map(({ key, label, icon: Icon }) => (
-            <button key={key} type="button" data-testid={`admin-tab-${key}`} onClick={() => { setTab(key); setPage(1); setList({ items: [], total: 0 }); setStats(null); }}
-              className={`flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors duration-300 ${tab === key ? "bg-sage-dark text-white shadow-md" : "border border-sand bg-white text-ink hover:border-sage"}`}>
-              <Icon className="h-4 w-4" /> {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid={`admin-count-cards-${tab}`}>
-          <CountCard testid={`admin-count-24h-${tab}`} label="Past 24 Hours" value={stats ? stats.h24 : "—"} />
-          <CountCard testid={`admin-count-7d-${tab}`} label="Past 7 Days" value={stats ? stats.d7 : "—"} />
-          <CountCard testid={`admin-count-30d-${tab}`} label="Past 30 Days" value={stats ? stats.d30 : "—"} />
-          <CountCard testid={`admin-count-all-${tab}`} label="All Time" value={stats ? stats.all_time : "—"} />
-        </div>
-
-        <div className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-sand bg-white p-4">
-          <div className="relative min-w-56 flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-smoke" />
-            <Input data-testid="admin-search-input" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search name, phone or email" className="pl-9" />
-          </div>
-          <select data-testid="admin-status-filter" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-9 rounded-full border border-sand bg-white px-4 text-sm text-ink">
-            {STATUS_OPTIONS[tab].map((s) => <option key={s || "all"} value={s}>{s || "All statuses"}</option>)}
-          </select>
-          <div className="flex items-center gap-2 text-sm text-smoke">
-            <label htmlFor="from" className="sr-only">From date</label>
-            <input id="from" data-testid="admin-date-from" type="date" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} className="h-9 rounded-full border border-sand bg-white px-3 text-sm text-ink" />
-            <span>to</span>
-            <label htmlFor="to" className="sr-only">To date</label>
-            <input id="to" data-testid="admin-date-to" type="date" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1); }} className="h-9 rounded-full border border-sand bg-white px-3 text-sm text-ink" />
-          </div>
-        </div>
-
-        <div className="mt-6 space-y-4">
-          {loading ? (
-            <div className="rounded-2xl border border-dashed border-sand bg-white p-10 text-center text-smoke" data-testid={`admin-loading-${tab}`}>
-              Loading records...
+            <div className="flex items-center gap-3">
+              <span className="hidden rounded-full border border-sand bg-white px-3 py-1 text-[11px] font-semibold text-smoke md:block">Morning 11–2 · Evening 5:30–8:30</span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-sage-soft font-serif text-sm font-semibold text-sage-dark" data-testid="admin-avatar-initial">{(auth.username || "A").slice(0, 1).toUpperCase()}</span>
             </div>
-          ) : list.items.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-sand bg-white p-10 text-center text-smoke" data-testid={`admin-empty-${tab}`}>
-              No submissions match these filters yet.
-            </div>
-          ) : (
-            list.items.map((row, i) => <RecordCard key={row.id} tab={tab} row={row} index={i} />)
-          )}
-        </div>
+          </header>
 
-        <div className="mt-8 flex items-center justify-between text-sm text-smoke">
-          <span data-testid="admin-pagination-info">Page {page} of {totalPages} · {list.total} record{list.total === 1 ? "" : "s"}</span>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" data-testid="admin-prev-page" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="rounded-full">Previous</Button>
-            <Button variant="outline" size="sm" data-testid="admin-next-page" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="rounded-full">Next</Button>
-          </div>
+          <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
+            {section === "overview" ? <OverviewSection onNavigate={setSection} /> : null}
+            {section === "appointments" ? <AppointmentsView /> : null}
+            {section === "enquiries" ? <EnquiriesView /> : null}
+            {section === "reports" ? <ReportsSection /> : null}
+          </main>
         </div>
       </div>
+
+      <ChangePasswordDialog open={pwOpen} onOpenChange={setPwOpen} />
     </div>
   );
 }

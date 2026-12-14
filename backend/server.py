@@ -39,7 +39,6 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ["DB_NAME"]]
 
 INDEXES: dict = {
-    "users": [IndexModel([("email", ASCENDING)], name="email", unique=True)],
     "enquiries": [
         IndexModel([("created_at", DESCENDING)], name="created_at_desc"),
         IndexModel([("status", ASCENDING)], name="status"),
@@ -64,9 +63,14 @@ logger = logging.getLogger(__name__)
 
 JWT_SECRET = os.environ["JWT_SECRET"]
 JWT_ALGORITHM = "HS256"
-ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@example.com")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
-OWNER_EMAIL = os.environ.get("OWNER_EMAIL", ADMIN_EMAIL)
+
+# Rebuilt admin dashboard (2026-12): username/password stored as bcrypt in
+# Supabase public.admin_accounts. Seeded ONCE on startup if the table is empty
+# — never reconciled, so an in-app password change is never reverted.
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "").strip().lower()
+ADMIN_INITIAL_PASSWORD = os.environ.get("ADMIN_INITIAL_PASSWORD", "")
+ADMIN_ACCESS_TTL_MINUTES = 60
+ADMIN_REFRESH_TTL_DAYS = 7
 
 # ---------------------------------------------------------------------------
 # Transactional email: direct Resend (RESEND_API_KEY) with the Emergent
@@ -81,28 +85,6 @@ RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 RESEND_FROM_EMAIL = os.environ.get("RESEND_FROM_EMAIL", "")
 # Clinic destination for form alerts (explicitly requested by the clinic owner)
 CLINIC_NOTIFICATION_EMAIL = os.environ.get("CLINIC_NOTIFICATION_EMAIL", "vasudhaskinclinic@gmail.com")
-
-# Protected admin: Supabase Auth + ID allowlist (server-side only)
-def _supabase_project_url(raw: str) -> str:
-    """Accept the project URL, or derive it from a pasted connection string."""
-    url = (raw or "").strip().rstrip("/")
-    if url.startswith("https://") and ".supabase.co" in url:
-        return url
-    if url.startswith(("postgresql://", "postgres://")):
-        try:
-            userinfo = url.split("//", 1)[1].rsplit("@", 1)[0]
-            ref = userinfo.split(":", 1)[0].split(".", 1)[-1]
-            if ref and ref != userinfo:
-                return f"https://{ref}.supabase.co"
-        except Exception:
-            pass
-    return url
-
-
-SUPABASE_URL = _supabase_project_url(os.environ.get("SUPABASE_URL", ""))
-SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-ADMIN_AUTH_EMAIL = os.environ.get("ADMIN_AUTH_EMAIL", "")
-ADMIN_LOGIN_ALIAS = "vasudhaskinandhairclinic"
 
 _SHORTENERS = ("bit.ly", "tinyurl.com", "t.co", "is.gd", "cutt.ly", "goo.gl", "rebrand.ly")
 _CRED_ASK = ("reply with your password", "reply with the code", "send your password", "cvv",
@@ -307,44 +289,6 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
 
 
-def create_access_token(user_id: str, email: str) -> str:
-    payload = {"sub": user_id, "email": email, "exp": datetime.now(timezone.utc) + timedelta(minutes=60), "type": "access"}
-    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
-
-
-def create_refresh_token(user_id: str) -> str:
-    payload = {"sub": user_id, "exp": datetime.now(timezone.utc) + timedelta(days=7), "type": "refresh"}
-    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
-
-
-def _set_auth_cookies(response, access_token: str, refresh_token: str):
-    response.set_cookie(key="access_token", value=access_token, httponly=True, secure=True, samesite="none", max_age=3600, path="/")
-    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=True, samesite="none", max_age=604800, path="/")
-
-
-async def get_current_admin(request: Request) -> dict:
-    token = request.cookies.get("access_token")
-    if not token:
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            token = auth_header[7:]
-    if not token:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        if payload.get("type") != "access":
-            raise HTTPException(status_code=401, detail="Invalid token type")
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="Token expired")
-    except jwt.InvalidTokenError:
-        raise HTTPException(status_code=401, detail="Invalid token")
-    user = await db.users.find_one({"id": payload["sub"]}, {"_id": 0})
-    if not user or user.get("role") != "admin":
-        raise HTTPException(status_code=401, detail="Not authorised")
-    user.pop("password_hash", None)
-    return user
-
-
 # ---------------------------------------------------------------------------
 # Models
 # ---------------------------------------------------------------------------
@@ -369,26 +313,6 @@ class ContactEnquiryIn(BaseModel):
     subject: Optional[str] = Field(default=None, max_length=160)
     message: Optional[str] = Field(default=None, max_length=2000)
     submission_id: Optional[str] = Field(default=None, max_length=64)
-
-
-class EnquiryStatusIn(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    status: str = Field(pattern="^(new|reviewed)$")
-
-
-class ServiceIn(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    name: str = Field(min_length=2, max_length=120)
-    description: str = Field(min_length=10, max_length=1200)
-    image: str = Field(default="", max_length=1000)
-    order: int = Field(default=99)
-    active: bool = True
-
-
-class LoginIn(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    email: EmailStr
-    password: str = Field(min_length=1, max_length=200)
 
 
 # ---------------------------------------------------------------------------
@@ -582,230 +506,483 @@ def _trigger_notification(submission_id: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Protected admin: Supabase Auth + ID allowlist (enforced at API and DB level)
+# Rebuilt admin auth (2026-12): username + bcrypt password in
+# public.admin_accounts (server-side only), JWT HS256 access/refresh tokens.
 # ---------------------------------------------------------------------------
+ADMIN_APPT_STATUSES = ("Pending", "Confirmed", "Completed", "Cancelled")
+ADMIN_ENQ_STATUSES = ("New", "Contacted", "Resolved")
 
 
 class AdminLoginIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
-    identifier: str = Field(min_length=3, max_length=120)
-    password: str = Field(min_length=6, max_length=128)
+    username: str = Field(min_length=3, max_length=64)
+    # min_length 1: short guesses must still reach the brute-force counter,
+    # never bounce off validation with unlimited uncounted attempts
+    password: str = Field(min_length=1, max_length=128)
 
 
-async def _verify_admin_token(token: str) -> dict:
-    """Verify a Supabase Auth access token and enforce the ID allowlist."""
-    if not SUPABASE_URL or not SUPABASE_SERVICE_KEY:
-        raise HTTPException(status_code=503, detail="Admin portal is not configured")
-    user = None
-    last_error = None
-    for attempt in range(3):
-        try:
-            headers = {"apikey": SUPABASE_SERVICE_KEY}
-            if token:
-                headers["Authorization"] = f"Bearer {token}"
-            async with httpx.AsyncClient(timeout=20) as http_client:
-                resp = await http_client.get(f"{SUPABASE_URL}/auth/v1/user", headers=headers)
-            if resp.status_code in (401, 403):
-                raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
-            if resp.status_code == 200:
-                user = resp.json()
-                break
-            logger.warning("Admin token verification unexpected status: %s", resp.status_code)
-            last_error = f"status_{resp.status_code}"
-        except HTTPException:
-            raise
-        except Exception as exc:
-            # transient pod DNS/network blips — retry briefly before failing
-            last_error = type(exc).__name__
-            logger.warning("Admin token verification attempt %s failed: %s", attempt + 1, last_error)
-        await asyncio.sleep(1.5)
-    if user is None:
-        if last_error and last_error.startswith("status_"):
-            raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
-        raise HTTPException(status_code=502, detail="Could not verify your session. Please sign in again.")
-    user_id, email = user.get("id"), (user.get("email") or "").lower()
-    if not user_id:
-        raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
+class AdminStatusIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    status: str = Field(min_length=2, max_length=20)
+
+
+class AdminPasswordChangeIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    current_password: str = Field(min_length=6, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+def create_admin_tokens(username: str) -> tuple[str, str]:
+    now = datetime.now(timezone.utc)
+    access = jwt.encode(
+        {"sub": username, "type": "access", "exp": now + timedelta(minutes=ADMIN_ACCESS_TTL_MINUTES)},
+        JWT_SECRET, algorithm=JWT_ALGORITHM,
+    )
+    refresh = jwt.encode(
+        {"sub": username, "type": "admin_refresh", "exp": now + timedelta(days=ADMIN_REFRESH_TTL_DAYS)},
+        JWT_SECRET, algorithm=JWT_ALGORITHM,
+    )
+    return access, refresh
+
+
+def _decode_admin_token(token: str, expected_type: str) -> dict:
     try:
-        async with SessionLocal() as session:
-            allowed = (
-                await session.execute(
-                    text("SELECT 1 FROM public.admin_users WHERE auth_user_id = :uid"),
-                    {"uid": user_id},
-                )
-            ).first()
-            await session.commit()
-    except Exception as exc:
-        logger.error("Admin allowlist lookup failed: %s", type(exc).__name__)
-        raise HTTPException(status_code=502, detail="Could not verify your access. Please try again.")
-    if not allowed:
-        logger.warning("Admin access denied for non-allowlisted user")
-        raise HTTPException(status_code=403, detail="This account is not authorised for the admin dashboard.")
-    return {"id": user_id, "email": email}
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid session. Please sign in again.")
+    if payload.get("type") != expected_type or not payload.get("sub"):
+        raise HTTPException(status_code=401, detail="Invalid session. Please sign in again.")
+    return payload
+
+
+async def require_admin(request: Request) -> dict:
+    """Verify the Bearer access token and that the account still exists."""
+    header = request.headers.get("Authorization", "")
+    token = header[7:] if header.startswith("Bearer ") else ""
+    if not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    payload = _decode_admin_token(token, "access")
+    username = payload["sub"]
+    async with SessionLocal() as session:
+        row = (
+            await session.execute(
+                text("SELECT username FROM public.admin_accounts WHERE username = :u"), {"u": username}
+            )
+        ).first()
+        await session.commit()
+    if not row:
+        raise HTTPException(status_code=401, detail="Not authorised")
+    return {"username": username}
 
 
 @api_router.post("/admin/auth/login")
-async def admin_login(input: AdminLoginIn, response: Response):
-    if not SUPABASE_URL or not SUPABASE_SERVICE_KEY or not ADMIN_AUTH_EMAIL:
+async def admin_login(input: AdminLoginIn, request: Request, response: Response):
+    if not DATABASE_URL or SessionLocal is None:
         raise HTTPException(status_code=503, detail="Admin portal is not configured. Please contact the clinic administrator.")
-    identifier = input.identifier.strip()
-    # Server-side alias mapping: the login name maps to the verified clinic Auth account.
-    if identifier.lower() == ADMIN_LOGIN_ALIAS:
-        identifier = ADMIN_AUTH_EMAIL
-    try:
-        async with httpx.AsyncClient(timeout=20) as http_client:
-            resp = await http_client.post(
-                f"{SUPABASE_URL}/auth/v1/token?grant_type=password",
-                headers={"apikey": SUPABASE_SERVICE_KEY, "Content-Type": "application/json"},
-                json={"email": identifier, "password": input.password},
-            )
-    except Exception as exc:
-        logger.warning("Admin login provider error: %s", type(exc).__name__)
-        raise HTTPException(status_code=502, detail="Could not sign you in right now. Please try again.")
-    if resp.status_code != 200:
-        raise HTTPException(status_code=401, detail="Incorrect sign-in details")
-    data = resp.json()
-    user = data.get("user") or {}
-    user_id, email = user.get("id"), (user.get("email") or "").lower()
-    if not user_id:
-        raise HTTPException(status_code=401, detail="Incorrect sign-in details")
+    username = input.username.strip().lower()
+    # brute-force lockout: 5 failed attempts per IP+username -> 15 minutes
+    ident = f"admin:{_client_ip(request)}:{username}"
+    attempt = await db.login_attempts.find_one({"identifier": ident})
+    if attempt and attempt.get("locked_until"):
+        locked_until = datetime.fromisoformat(attempt["locked_until"])
+        if datetime.now(timezone.utc) < locked_until:
+            raise HTTPException(status_code=429, detail="Too many attempts. Try again in 15 minutes.")
     try:
         async with SessionLocal() as session:
-            allowed = (
+            row = (
                 await session.execute(
-                    text("SELECT 1 FROM public.admin_users WHERE auth_user_id = :uid"),
-                    {"uid": user_id},
+                    text("SELECT username, password_hash FROM public.admin_accounts WHERE username = :u"),
+                    {"u": username},
                 )
-            ).first()
+            ).mappings().first()
             await session.commit()
-    except Exception as exc:
-        logger.error("Admin allowlist lookup failed: %s", type(exc).__name__)
-        raise HTTPException(status_code=502, detail="Could not verify your access. Please try again.")
-    if not allowed:
-        logger.warning("Admin login denied for non-allowlisted user")
-        raise HTTPException(status_code=403, detail="This account is not authorised for the admin dashboard.")
+    except Exception:
+        logger.error("Admin login account lookup failed")
+        raise HTTPException(status_code=502, detail="Could not sign you in right now. Please try again.")
+    if not row or not verify_password(input.password, row["password_hash"]):
+        count = ((attempt or {}).get("count") or 0) + 1
+        await db.login_attempts.update_one(
+            {"identifier": ident},
+            {
+                "$inc": {"count": 1},
+                "$set": {
+                    "locked_until": (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
+                    if count >= 5
+                    else None,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                },
+            },
+            upsert=True,
+        )
+        raise HTTPException(status_code=401, detail="Incorrect username or password")
+    await db.login_attempts.delete_one({"identifier": ident})
+    access, refresh = create_admin_tokens(username)
+    try:
+        async with SessionLocal() as session:
+            await session.execute(
+                text("UPDATE public.admin_accounts SET last_login_at = now(), updated_at = now() WHERE username = :u"),
+                {"u": username},
+            )
+            await session.commit()
+    except Exception:
+        logger.warning("Admin last_login_at update failed (non-fatal)")
     # never cache session-bearing responses
     response.headers["Cache-Control"] = "no-store"
     return {
         "ok": True,
-        "access_token": data.get("access_token"),
-        "refresh_token": data.get("refresh_token"),
-        "expires_in": data.get("expires_in", 3600),
-        "user": {"id": user_id, "email": email},
+        "access_token": access,
+        "refresh_token": refresh,
+        "expires_in": ADMIN_ACCESS_TTL_MINUTES * 60,
+        "user": {"username": username},
     }
 
 
 @api_router.post("/admin/auth/logout")
-async def admin_logout(request: Request, response: Response):
-    auth_header = request.headers.get("Authorization", "")
-    token = auth_header[7:] if auth_header.startswith("Bearer ") else None
-    if token and SUPABASE_URL and SUPABASE_SERVICE_KEY:
-        with suppress(Exception):
-            async with httpx.AsyncClient(timeout=10) as http_client:
-                await http_client.post(
-                    f"{SUPABASE_URL}/auth/v1/logout",
-                    headers={"apikey": SUPABASE_SERVICE_KEY, "Authorization": f"Bearer {token}"},
-                )
+async def admin_logout(response: Response):
+    # stateless JWT: the client discards the session; nothing to revoke server-side
     response.headers["Cache-Control"] = "no-store"
     return {"ok": True}
 
 
-@api_router.get("/admin/submissions")
-async def admin_submissions(
-    response: Response,
-    request: Request,
-    tab: str = Query("appointments"),
-    page: int = Query(1, ge=1),
-    per_page: int = Query(25, ge=1, le=100),
-    q: str = Query("", max_length=80),
-    status: str = Query("", max_length=30),
-    date_from: str = Query("", max_length=10),
-    date_to: str = Query("", max_length=10),
-):
-    token = (request.headers.get("Authorization", "") or "")[7:]
-    admin = await _verify_admin_token(token)
+@api_router.get("/admin/auth/me")
+async def admin_me(response: Response, admin: dict = Depends(require_admin)):
     response.headers["Cache-Control"] = "no-store"
-    table = {"appointments": "appointments", "enquiries": "enquiries"}.get(tab)
-    if not table:
-        raise HTTPException(status_code=400, detail="Unknown tab")
+    return {"ok": True, "user": admin}
+
+
+@api_router.post("/admin/auth/refresh")
+async def admin_refresh(request: Request, response: Response):
+    header = request.headers.get("Authorization", "")
+    token = header[7:] if header.startswith("Bearer ") else ""
+    if not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    payload = _decode_admin_token(token, "admin_refresh")
+    username = payload["sub"]
+    async with SessionLocal() as session:
+        row = (
+            await session.execute(
+                text("SELECT username FROM public.admin_accounts WHERE username = :u"), {"u": username}
+            )
+        ).first()
+        await session.commit()
+    if not row:
+        raise HTTPException(status_code=401, detail="Not authorised")
+    access, _ = create_admin_tokens(username)
+    response.headers["Cache-Control"] = "no-store"
+    return {"ok": True, "access_token": access, "expires_in": ADMIN_ACCESS_TTL_MINUTES * 60}
+
+
+@api_router.post("/admin/auth/change-password")
+async def admin_change_password(input: AdminPasswordChangeIn, request: Request, response: Response, admin: dict = Depends(require_admin)):
+    username = admin["username"]
+    async with SessionLocal() as session:
+        row = (
+            await session.execute(
+                text("SELECT password_hash FROM public.admin_accounts WHERE username = :u"), {"u": username}
+            )
+        ).mappings().first()
+        if not row or not verify_password(input.current_password, row["password_hash"]):
+            raise HTTPException(status_code=400, detail="Your current password is incorrect")
+        await session.execute(
+            text("UPDATE public.admin_accounts SET password_hash = :h, updated_at = now() WHERE username = :u"),
+            {"h": hash_password(input.new_password), "u": username},
+        )
+        await session.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return {"ok": True}
+
+
+def _admin_list_filters(table: str, q: str, status: str, date_from: str, date_to: str):
     where, binds = [], {}
     if q.strip():
         like = f"%{q.strip()[:60]}%"
-        where.append("(name ILIKE :q OR phone ILIKE :q OR email ILIKE :q)")
+        if table == "appointments":
+            where.append("(name ILIKE :q OR phone ILIKE :q OR email ILIKE :q OR concern ILIKE :q)")
+        else:
+            where.append("(name ILIKE :q OR phone ILIKE :q OR email ILIKE :q OR subject ILIKE :q OR message ILIKE :q)")
         binds["q"] = like
     if status.strip():
-        where.append("status = :status")
-        binds["status"] = status.strip()[:30]
+        where.append("t.status = :status")
+        binds["status"] = status.strip()[:20]
     if DATE_RE.match(date_from or ""):
-        where.append("submitted_at::date >= :date_from::date")
+        where.append("(t.submitted_at::date >= :date_from::date)")
         binds["date_from"] = date_from
     if DATE_RE.match(date_to or ""):
-        where.append("submitted_at::date <= :date_to::date")
+        where.append("(t.submitted_at::date <= :date_to::date)")
         binds["date_to"] = date_to
     where_sql = (" WHERE " + " AND ".join(where)) if where else ""
+    return where_sql, binds
+
+
+async def _admin_list(table: str, page: int, per_page: int, q: str, status: str, date_from: str, date_to: str):
+    where_sql, binds = _admin_list_filters(table, q, status, date_from, date_to)
     offset = (page - 1) * per_page
-    try:
-        async with SessionLocal() as session:
-            items = (
-                await session.execute(
-                    text(
-                        f"SELECT t.*, n.status AS notification_status, n.provider_message_id, n.attempts AS notification_attempts "
-                        f"FROM public.{table} t LEFT JOIN public.email_notifications n ON n.submission_id = t.submission_id"
-                        f"{where_sql} ORDER BY t.submitted_at DESC LIMIT :lim OFFSET :off"
-                    ),
-                    {**binds, "lim": per_page, "off": offset},
-                )
-            ).mappings().all()
-            total = (
-                await session.execute(
-                    text(f"SELECT count(*) FROM public.{table}{where_sql}"), binds
-                )
-            ).scalar()
-            await session.commit()
-    except HTTPException:
-        raise
-    except Exception as exc:
-        logger.error("Admin submissions query failed: %s", type(exc).__name__)
-        raise HTTPException(status_code=502, detail="Could not load records right now.")
+    async with SessionLocal() as session:
+        items = (
+            await session.execute(
+                text(
+                    f"SELECT t.*, n.status AS alert_status FROM public.{table} t "
+                    f"LEFT JOIN public.email_notifications n ON n.submission_id = t.submission_id"
+                    f"{where_sql} ORDER BY t.submitted_at DESC LIMIT :lim OFFSET :off"
+                ),
+                {**binds, "lim": per_page, "off": offset},
+            )
+        ).mappings().all()
+        total = (
+            await session.execute(
+                text(f"SELECT count(*) FROM public.{table} t{where_sql}"), binds
+            )
+        ).scalar()
+        await session.commit()
     rows = []
     for r in items:
         d = dict(r)
         d["submitted_at"] = d["submitted_at"].isoformat() if d.get("submitted_at") else None
         d["created_at"] = d["created_at"].isoformat() if d.get("created_at") is not None else None
         rows.append(d)
-    return {"ok": True, "tab": tab, "page": page, "per_page": per_page, "total": total or 0, "items": rows}
+    return {"ok": True, "page": page, "per_page": per_page, "total": total or 0, "items": rows}
 
 
-@api_router.get("/admin/stats")
-async def admin_stats(response: Response, request: Request, tab: str = Query("appointments")):
-    token = (request.headers.get("Authorization", "") or "")[7:]
-    admin = await _verify_admin_token(token)
+@api_router.get("/admin/appointments")
+async def admin_appointments(
+    response: Response,
+    admin: dict = Depends(require_admin),
+    page: int = Query(1, ge=1),
+    per_page: int = Query(25, ge=1, le=100),
+    q: str = Query("", max_length=80),
+    status: str = Query("", max_length=20),
+    date_from: str = Query("", max_length=10),
+    date_to: str = Query("", max_length=10),
+):
     response.headers["Cache-Control"] = "no-store"
-    table = {"appointments": "appointments", "enquiries": "enquiries"}.get(tab)
-    if not table:
-        raise HTTPException(status_code=400, detail="Unknown tab")
-    # rolling counts over the ENTIRE table from submitted_at, independent of filters/pagination
+    try:
+        return await _admin_list("appointments", page, per_page, q, status, date_from, date_to)
+    except HTTPException:
+        raise
+    except Exception:
+        logger.error("Admin appointments query failed")
+        raise HTTPException(status_code=502, detail="Could not load records right now.")
+
+
+@api_router.get("/admin/enquiries")
+async def admin_enquiries(
+    response: Response,
+    admin: dict = Depends(require_admin),
+    page: int = Query(1, ge=1),
+    per_page: int = Query(25, ge=1, le=100),
+    q: str = Query("", max_length=80),
+    status: str = Query("", max_length=20),
+    date_from: str = Query("", max_length=10),
+    date_to: str = Query("", max_length=10),
+):
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return await _admin_list("enquiries", page, per_page, q, status, date_from, date_to)
+    except HTTPException:
+        raise
+    except Exception:
+        logger.error("Admin enquiries query failed")
+        raise HTTPException(status_code=502, detail="Could not load records right now.")
+
+
+@api_router.get("/admin/overview")
+async def admin_overview(response: Response, admin: dict = Depends(require_admin)):
+    response.headers["Cache-Control"] = "no-store"
     try:
         async with SessionLocal() as session:
-            result = (
+            a = (
                 await session.execute(
                     text(
-                        f"SELECT "
-                        f"count(*) FILTER (WHERE submitted_at >= now() - interval '24 hours') AS h24, "
-                        f"count(*) FILTER (WHERE submitted_at >= now() - interval '7 days') AS d7, "
-                        f"count(*) FILTER (WHERE submitted_at >= now() - interval '30 days') AS d30, "
-                        f"count(*) AS all_time FROM public.{table}"
+                        "SELECT count(*) AS total, "
+                        "count(*) FILTER (WHERE status = 'Pending') AS pending, "
+                        "count(*) FILTER (WHERE status = 'Confirmed') AS confirmed, "
+                        "count(*) FILTER (WHERE status = 'Completed') AS completed, "
+                        "count(*) FILTER (WHERE status = 'Cancelled') AS cancelled, "
+                        "count(*) FILTER (WHERE status = 'Pending' AND submitted_at >= now() - interval '7 days') AS new_7d "
+                        "FROM public.appointments"
+                    )
+                )
+            ).mappings().first()
+            e = (
+                await session.execute(
+                    text(
+                        "SELECT count(*) AS total, "
+                        "count(*) FILTER (WHERE status = 'New') AS new, "
+                        "count(*) FILTER (WHERE status = 'Contacted') AS contacted, "
+                        "count(*) FILTER (WHERE status = 'Resolved') AS resolved "
+                        "FROM public.enquiries"
                     )
                 )
             ).mappings().first()
             await session.commit()
     except HTTPException:
         raise
-    except Exception as exc:
-        logger.error("Admin stats query failed: %s", type(exc).__name__)
-        raise HTTPException(status_code=502, detail="Could not load counts right now.")
-    r = dict(result)
-    return {"ok": True, "tab": tab, "h24": r["h24"], "d7": r["d7"], "d30": r["d30"], "all_time": r["all_time"]}
+    except Exception:
+        logger.error("Admin overview query failed")
+        raise HTTPException(status_code=502, detail="Could not load dashboard counts right now.")
+    return {"ok": True, "appointments": dict(a), "enquiries": dict(e)}
+
+
+def _parse_row_id(row_id: str) -> str:
+    try:
+        return str(uuid.UUID(row_id))
+    except (ValueError, AttributeError, TypeError):
+        raise HTTPException(status_code=404, detail="Record not found")
+
+
+async def _admin_set_status(table: str, allowed: tuple, row_id: str, status: str):
+    if status not in allowed:
+        raise HTTPException(status_code=422, detail="Invalid status")
+    rid = _parse_row_id(row_id)
+    async with SessionLocal() as session:
+        row = (
+            await session.execute(
+                text(f"UPDATE public.{table} SET status = :s WHERE id = :i RETURNING *"), {"s": status, "i": rid}
+            )
+        ).mappings().first()
+        await session.commit()
+    if not row:
+        raise HTTPException(status_code=404, detail="Record not found")
+    d = dict(row)
+    d["submitted_at"] = d["submitted_at"].isoformat() if d.get("submitted_at") else None
+    d["created_at"] = d["created_at"].isoformat() if d.get("created_at") is not None else None
+    return {"ok": True, "record": d}
+
+
+@api_router.patch("/admin/appointments/{row_id}")
+async def admin_update_appointment(row_id: str, input: AdminStatusIn, response: Response, admin: dict = Depends(require_admin)):
+    response.headers["Cache-Control"] = "no-store"
+    return await _admin_set_status("appointments", ADMIN_APPT_STATUSES, row_id, input.status)
+
+
+@api_router.patch("/admin/enquiries/{row_id}")
+async def admin_update_enquiry(row_id: str, input: AdminStatusIn, response: Response, admin: dict = Depends(require_admin)):
+    response.headers["Cache-Control"] = "no-store"
+    return await _admin_set_status("enquiries", ADMIN_ENQ_STATUSES, row_id, input.status)
+
+
+async def _admin_delete_row(table: str, row_id: str):
+    """Explicit-admin-action delete: narrowly filtered by id, plus the matching
+    notification-tracking row so no orphan is left behind."""
+    rid = _parse_row_id(row_id)
+    async with SessionLocal() as session:
+        deleted = (
+            await session.execute(
+                text(f"DELETE FROM public.{table} WHERE id = :i RETURNING submission_id"), {"i": rid}
+            )
+        ).mappings().first()
+        if deleted and deleted["submission_id"]:
+            await session.execute(
+                text("DELETE FROM public.email_notifications WHERE submission_id = :s"), {"s": deleted["submission_id"]}
+            )
+        await session.commit()
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Record not found")
+    return {"ok": True}
+
+
+@api_router.delete("/admin/appointments/{row_id}")
+async def admin_delete_appointment(row_id: str, response: Response, admin: dict = Depends(require_admin)):
+    response.headers["Cache-Control"] = "no-store"
+    return await _admin_delete_row("appointments", row_id)
+
+
+@api_router.delete("/admin/enquiries/{row_id}")
+async def admin_delete_enquiry(row_id: str, response: Response, admin: dict = Depends(require_admin)):
+    response.headers["Cache-Control"] = "no-store"
+    return await _admin_delete_row("enquiries", row_id)
+
+
+@api_router.get("/admin/reports")
+async def admin_reports(
+    response: Response,
+    admin: dict = Depends(require_admin),
+    period: str = Query("month", pattern="^(day|week|month|all)$"),
+    date_from: str = Query("", max_length=10),
+    date_to: str = Query("", max_length=10),
+):
+    response.headers["Cache-Control"] = "no-store"
+    # window: explicit date range wins, otherwise the named period
+    if DATE_RE.match(date_from or "") and DATE_RE.match(date_to or ""):
+        window_sql = "submitted_at::date >= :start::date AND submitted_at::date <= :end::date"
+        binds = {"start": date_from, "end": date_to}
+        window_label = f"{date_from} to {date_to}"
+    else:
+        interval = {"day": "1 day", "week": "7 days", "month": "30 days", "all": None}[period]
+        if interval is None:
+            window_sql = "TRUE"
+            binds = {}
+        else:
+            window_sql = f"submitted_at >= now() - interval '{interval}'"
+            binds = {}
+        window_label = period
+    try:
+        async with SessionLocal() as session:
+            appt = (
+                await session.execute(
+                    text(
+                        "SELECT count(*) AS total, "
+                        "count(*) FILTER (WHERE status = 'Pending') AS pending, "
+                        "count(*) FILTER (WHERE status = 'Confirmed') AS confirmed, "
+                        "count(*) FILTER (WHERE status = 'Completed') AS completed, "
+                        "count(*) FILTER (WHERE status = 'Cancelled') AS cancelled, "
+                        "count(*) FILTER (WHERE preferred_session LIKE 'Morning%') AS morning, "
+                        "count(*) FILTER (WHERE preferred_session LIKE 'Evening%') AS evening "
+                        f"FROM public.appointments WHERE {window_sql}"
+                    ),
+                    binds,
+                )
+            ).mappings().first()
+            enq = (
+                await session.execute(
+                    text(
+                        "SELECT count(*) AS total, "
+                        "count(*) FILTER (WHERE status = 'New') AS new, "
+                        "count(*) FILTER (WHERE status = 'Contacted') AS contacted, "
+                        "count(*) FILTER (WHERE status = 'Resolved') AS resolved "
+                        f"FROM public.enquiries WHERE {window_sql}"
+                    ),
+                    binds,
+                )
+            ).mappings().first()
+            series = (
+                await session.execute(
+                    text(
+                        "SELECT to_char(date_trunc('day', submitted_at AT TIME ZONE 'Asia/Kolkata'), 'YYYY-MM-DD') AS bucket, "
+                        "count(*) FILTER (WHERE x.kind = 'appointment') AS appointments, "
+                        "count(*) FILTER (WHERE x.kind = 'enquiry') AS enquiries "
+                        "FROM (SELECT submitted_at, 'appointment' AS kind FROM public.appointments "
+                        f"UNION ALL SELECT submitted_at, 'enquiry' FROM public.enquiries) x WHERE {window_sql} "
+                        "GROUP BY 1 ORDER BY 1"
+                    ),
+                    binds,
+                )
+            ).mappings().all()
+            concerns = (
+                await session.execute(
+                    text(
+                        "SELECT concern, count(*) AS count FROM public.appointments "
+                        f"WHERE {window_sql} GROUP BY concern ORDER BY count DESC, concern LIMIT 8"
+                    ),
+                    binds,
+                )
+            ).mappings().all()
+            await session.commit()
+    except HTTPException:
+        raise
+    except Exception:
+        logger.error("Admin reports query failed")
+        raise HTTPException(status_code=502, detail="Could not load reports right now.")
+    return {
+        "ok": True,
+        "window": window_label,
+        "appointments": dict(appt),
+        "enquiries": dict(enq),
+        "series": [dict(r) for r in series],
+        "top_concerns": [dict(r) for r in concerns],
+    }
 
 
 async def retry_pending_notifications() -> None:
@@ -889,121 +1066,6 @@ async def create_enquiry(input: ContactEnquiryIn, request: Request):
 
 
 # ---------------------------------------------------------------------------
-# Auth routes
-# ---------------------------------------------------------------------------
-@api_router.post("/auth/login")
-async def login(input: LoginIn, request: Request, response: Response):
-    email = input.email.lower().strip()
-    identifier = f"{request.client.host}:{email}"
-    attempt = await db.login_attempts.find_one({"identifier": identifier})
-    if attempt and attempt.get("locked_until"):
-        locked_until = datetime.fromisoformat(attempt["locked_until"])
-        if datetime.now(timezone.utc) < locked_until:
-            raise HTTPException(status_code=429, detail="Too many attempts. Try again in 15 minutes.")
-    user = await db.users.find_one({"email": email})
-    if not user or not verify_password(input.password, user.get("password_hash", "")):
-        await db.login_attempts.update_one(
-            {"identifier": identifier},
-            {
-                "$inc": {"count": 1},
-                "$set": {
-                    "locked_until": (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
-                    if (attempt or {}).get("count", 0) + 1 >= 5
-                    else None,
-                    "updated_at": datetime.now(timezone.utc).isoformat(),
-                },
-            },
-            upsert=True,
-        )
-        raise HTTPException(status_code=401, detail="Invalid email or password")
-    await db.login_attempts.delete_one({"identifier": identifier})
-    access_token = create_access_token(user["id"], user["email"])
-    refresh_token = create_refresh_token(user["id"])
-    _set_auth_cookies(response, access_token, refresh_token)
-    return {"id": user["id"], "email": user["email"], "name": user.get("name", "Admin"), "role": user.get("role", "admin")}
-
-
-@api_router.post("/auth/refresh")
-async def refresh(request: Request):
-    token = request.cookies.get("refresh_token")
-    if not token:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        if payload.get("type") != "refresh":
-            raise HTTPException(status_code=401, detail="Invalid token type")
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="Token expired")
-    except jwt.InvalidTokenError:
-        raise HTTPException(status_code=401, detail="Invalid token")
-    user = await db.users.find_one({"id": payload["sub"]}, {"_id": 0})
-    if not user or user.get("role") != "admin":
-        raise HTTPException(status_code=401, detail="Not authorised")
-    response = JSONResponse({"id": user["id"], "email": user["email"], "name": user.get("name", "Admin"), "role": "admin"})
-    _set_auth_cookies(response, create_access_token(user["id"], user["email"]), token)
-    return response
-
-
-@api_router.post("/auth/logout")
-async def logout(request: Request):
-    response = JSONResponse({"ok": True})
-    response.delete_cookie("access_token", path="/")
-    response.delete_cookie("refresh_token", path="/")
-    return response
-
-
-@api_router.get("/auth/me")
-async def me(user: dict = Depends(get_current_admin)):
-    return user
-
-
-# ---------------------------------------------------------------------------
-# Admin routes
-# ---------------------------------------------------------------------------
-@api_router.get("/admin/enquiries")
-async def list_enquiries(status: Optional[str] = Query(None), limit: int = Query(100, ge=1, le=500), user: dict = Depends(get_current_admin)):
-    query = {"status": status} if status else {}
-    enquiries = await db.enquiries.find(query, {"_id": 0}).sort("created_at", DESCENDING).limit(limit).to_list(limit)
-    return enquiries
-
-
-@api_router.patch("/admin/enquiries/{enquiry_id}")
-async def update_enquiry(enquiry_id: str, input: EnquiryStatusIn, user: dict = Depends(get_current_admin)):
-    result = await db.enquiries.update_one({"id": enquiry_id}, {"$set": {"status": input.status}})
-    if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Enquiry not found")
-    return {"ok": True}
-
-
-@api_router.get("/admin/services")
-async def admin_list_services(user: dict = Depends(get_current_admin)):
-    return await db.services.find({}, {"_id": 0}).sort("order", ASCENDING).to_list(200)
-
-
-@api_router.post("/admin/services")
-async def admin_create_service(input: ServiceIn, user: dict = Depends(get_current_admin)):
-    doc = {"id": str(uuid.uuid4()), **input.model_dump()}
-    await db.services.insert_one(doc)
-    return {k: v for k, v in doc.items()}
-
-
-@api_router.put("/admin/services/{service_id}")
-async def admin_update_service(service_id: str, input: ServiceIn, user: dict = Depends(get_current_admin)):
-    result = await db.services.update_one({"id": service_id}, {"$set": input.model_dump()})
-    if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Service not found")
-    return {"ok": True}
-
-
-@api_router.delete("/admin/services/{service_id}")
-async def admin_delete_service(service_id: str, user: dict = Depends(get_current_admin)):
-    result = await db.services.delete_one({"id": service_id})
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Service not found")
-    return {"ok": True}
-
-
-# ---------------------------------------------------------------------------
 # Seeds
 # ---------------------------------------------------------------------------
 SEED_SERVICES = [
@@ -1017,19 +1079,25 @@ SEED_SERVICES = [
 ]
 
 
-async def seed_admin():
-    admin_email = ADMIN_EMAIL.lower()
-    existing = await db.users.find_one({"email": admin_email})
-    if existing is None:
-        await db.users.insert_one({
-            "id": str(uuid.uuid4()),
-            "email": admin_email,
-            "password_hash": hash_password(ADMIN_PASSWORD),
-            "name": "Dr. Vasudha Varada",
-            "role": "admin",
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        })
-        logger.info("Admin user seeded")
+async def seed_admin_account():
+    """Seed the rebuilt admin account (username + bcrypt) ONCE — only when the
+    table is empty. Never reconciled afterwards, so a password changed in-app
+    (or via set_admin_password.py) is never reverted by a restart."""
+    if not DATABASE_URL or SessionLocal is None or not ADMIN_USERNAME or not ADMIN_INITIAL_PASSWORD:
+        return
+    async with SessionLocal() as session:
+        count = (await session.execute(text("SELECT count(*) FROM public.admin_accounts"))).scalar()
+        if count:
+            return
+        await session.execute(
+            text(
+                "INSERT INTO public.admin_accounts (username, password_hash, label) "
+                "VALUES (:u, :h, :l) ON CONFLICT (username) DO NOTHING"
+            ),
+            {"u": ADMIN_USERNAME, "h": hash_password(ADMIN_INITIAL_PASSWORD), "l": "Clinic administrator"},
+        )
+        await session.commit()
+    logger.info("Admin dashboard account seeded")
 
 
 async def seed_services():
@@ -1049,9 +1117,9 @@ async def cleanup_removed_services():
 @app.on_event("startup")
 async def startup():
     app.state.index_task = asyncio.create_task(ensure_indexes())
-    await seed_admin()
     await seed_services()
     await cleanup_removed_services()
+    await seed_admin_account()
     app.state.notify_sweep_task = asyncio.create_task(retry_pending_notifications())
 
 

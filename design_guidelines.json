@@ -1,148 +1,272 @@
 {
-  "brand_identity": {
-    "name": "Vasudha Skin and Hair Clinic",
-    "location": "Visakhapatnam, India",
-    "tone": "Organic & Earthy mixed with Editorial Elegance. Premium, welcoming, trusting medical science, spa-like but medical.",
-    "archetype": "ORGANIC & EARTHY (Archetype 1) combined with SWISS/EDITORIAL"
+  "project_title": "Vasudha Skin and Hair Clinic — Professional Admin Portal & Clinical Management Dashboard",
+  "app_type": "dashboard",
+  "target_audience": "Clinic Administrator, Reception Staff, Dermatologist (Dr. Vasudha Varada) managing daily outpatient consultation queues, patient booking confirmations, and patient inquiries.",
+  "design_archetype": "ORGANIC & EARTHY meets CLINICAL PRECISION (Earthy Calm + High-Density Medical Dashboard)",
+  "color_palette": {
+    "background_page": "#FAF9F6",
+    "surface_card": "#FFFFFF",
+    "surface_sidebar": "#1D2823",
+    "surface_sidebar_accent": "#2A3B34",
+    "surface_muted": "#F3EFEA",
+    "border_light": "#E8E2D9",
+    "border_subtle": "#F0EBE1",
+    "text_primary": "#241E19",
+    "text_secondary": "#63584F",
+    "text_muted": "#8C8278",
+    "primary_brand": "#E8785A",
+    "primary_hover": "#D66648",
+    "primary_subtle": "#FBEDE7",
+    "clinical_sage": "#4F6B5C",
+    "clinical_sage_subtle": "#EEF3EF",
+    "status_colors": {
+      "pending": {
+        "badge_bg": "#FEF3C7",
+        "badge_text": "#92400E",
+        "badge_border": "#FDE68A"
+      },
+      "confirmed": {
+        "badge_bg": "#DCFCE7",
+        "badge_text": "#166534",
+        "badge_border": "#BBF7D0"
+      },
+      "completed": {
+        "badge_bg": "#E0E7FF",
+        "badge_text": "#3730A3",
+        "badge_border": "#C7D2FE"
+      },
+      "cancelled": {
+        "badge_bg": "#FEE2E2",
+        "badge_text": "#991B1B",
+        "badge_border": "#FECACA"
+      },
+      "new": {
+        "badge_bg": "#FEF9C3",
+        "badge_text": "#854D0E",
+        "badge_border": "#FEF08A"
+      },
+      "contacted": {
+        "badge_bg": "#E0F2FE",
+        "badge_text": "#075985",
+        "badge_border": "#BAE6FD"
+      },
+      "resolved": {
+        "badge_bg": "#F3F4F6",
+        "badge_text": "#374151",
+        "badge_border": "#E5E7EB"
+      }
+    }
   },
   "typography": {
-    "fonts": {
-      "heading": "Cormorant Garamond",
-      "body": "Manrope"
+    "font_family_heading": "Cormorant Garamond, Georgia, serif",
+    "font_family_body": "Manrope, -apple-system, BlinkMacSystemFont, sans-serif",
+    "font_family_mono": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    "hierarchy": {
+      "h1_title": "text-2xl sm:text-3xl font-serif font-bold text-[#241E19] tracking-tight",
+      "h2_section": "text-xl sm:text-2xl font-serif font-semibold text-[#241E19]",
+      "h3_card_title": "text-base sm:text-lg font-semibold text-[#241E19]",
+      "h4_subheading": "text-sm font-semibold uppercase tracking-wider text-[#63584F]",
+      "body": "text-sm font-sans text-[#241E19] leading-relaxed",
+      "body_secondary": "text-xs font-sans text-[#63584F]",
+      "stat_value": "text-2xl sm:text-3xl font-serif font-bold text-[#241E19]"
+    }
+  },
+  "layout_architecture": {
+    "structure": "Responsive Collapsible Sidebar + Fixed Top Header Bar + Main Dynamic Content Area",
+    "sidebar": {
+      "desktop_width": "w-64",
+      "collapsed_tablet": "w-20 lg:w-64",
+      "mobile_overlay": "Sheet / Off-canvas drawer (z-50) triggered by hamburger button",
+      "theme": "Dark Forest Slate (#1D2823) with warm ivory icons and sage active pill indicator",
+      "navigation_items": [
+        {
+          "id": "overview",
+          "label": "Overview",
+          "icon": "LayoutDashboard",
+          "testid": "nav-item-overview"
+        },
+        {
+          "id": "appointments",
+          "label": "Appointments",
+          "icon": "CalendarClock",
+          "testid": "nav-item-appointments"
+        },
+        {
+          "id": "enquiries",
+          "label": "Enquiries",
+          "icon": "MessageSquareText",
+          "testid": "nav-item-enquiries"
+        },
+        {
+          "id": "reports",
+          "label": "Reports & Analytics",
+          "icon": "BarChart3",
+          "testid": "nav-item-reports"
+        }
+      ]
     },
-    "scales": {
-      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter leading-none font-light",
-      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight leading-tight",
-      "h3": "text-xl sm:text-2xl tracking-tight",
-      "h4": "text-lg sm:text-xl",
-      "body": "text-base leading-relaxed",
-      "label": "text-xs tracking-[0.2em] uppercase font-semibold"
+    "header": {
+      "height": "h-16",
+      "background": "bg-white/90 backdrop-blur-md border-b border-[#E8E2D9]",
+      "elements": [
+        "Mobile sidebar toggle",
+        "Page title and breadcrumbs",
+        "Clinic operating badge ('Morning 11:00 AM - 2:00 PM | Evening 5:30 PM - 8:30 PM')",
+        "Live status sync indicator (auto-refresh countdown / refresh trigger)",
+        "Doctor / Staff profile dropdown with avatar and logout action"
+      ]
     },
-    "rules": [
-      "No generic sans (Inter/Roboto) for headings. Use Cormorant Garamond.",
-      "Never center align default text, prioritize optical asymmetry.",
-      "Headings over 32px MUST use tracking-tighter."
-    ]
+    "main_content": {
+      "padding": "p-4 sm:p-6 lg:p-8",
+      "max_width": "max-w-7xl mx-auto space-y-6"
+    }
   },
-  "colors": {
-    "palette": {
-      "base_bg": "#FAF9F6",
-      "surface": "#FFFFFF",
-      "primary": "#E8785A",
-      "primary_hover": "#D66648",
-      "secondary": "#6B8E7B",
-      "accent_gold": "#C5A880",
-      "text_primary": "#1A1A1A",
-      "text_secondary": "#4A4A4A",
-      "border": "#E5E0D8"
+  "section_specifications": {
+    "login_page": {
+      "path": "/admin/login",
+      "card_style": "max-w-md w-full bg-white rounded-3xl p-8 border border-[#E8E2D9] shadow-xl shadow-stone-200/50",
+      "features": [
+        "Doctor / Clinic branding with logo badge",
+        "Input for Username or Email ('vasudhaskinandhairclinic' or email)",
+        "Input for Password with show/hide eye toggle button (data-testid='toggle-password-visibility')",
+        "Form validation with instant error messages",
+        "Loading button state with spinner",
+        "Quick test credential badge helper for demo/authorized testing",
+        "Secure back to clinic site link"
+      ]
     },
-    "rules": [
-      "Dominant Light Theme.",
-      "The 'Tinted Grey' Rule: No pure black or gray; always use warm undertones.",
-      "Avoid large gradients; rely on textures and negative space.",
-      "Forbidden colors: #7351B7 (AI purple), #1B93A4 (Teal)."
-    ]
-  },
-  "visual_enhancers": {
-    "surfaces": {
-      "header": "Crystal Glass variant: backdrop-blur-xl bg-white/70 with 1px delicate inner stroke border-white/40.",
-      "cards": "Solid warm white background with 1px border (#E5E0D8), no heavy shadows. Hover: Slight lift (-translate-y-1) and shadow-lg.",
-      "buttons": "Pill-shaped (rounded-full) for primary CTAs in Coral. Hover adds saturation and slight scale."
+    "section_a_overview": {
+      "stat_cards": [
+        {
+          "key": "total_appointments",
+          "label": "Total Appointments",
+          "icon": "Calendar",
+          "color": "coral",
+          "testid": "stat-card-total-appointments"
+        },
+        {
+          "key": "new_appointments",
+          "label": "New / Today",
+          "icon": "Sparkles",
+          "color": "amber",
+          "testid": "stat-card-new-appointments"
+        },
+        {
+          "key": "pending",
+          "label": "Pending Review",
+          "icon": "ClockAlert",
+          "color": "orange",
+          "testid": "stat-card-pending-appointments"
+        },
+        {
+          "key": "confirmed",
+          "label": "Confirmed",
+          "icon": "CheckCircle2",
+          "color": "emerald",
+          "testid": "stat-card-confirmed-appointments"
+        },
+        {
+          "key": "completed",
+          "label": "Completed Visits",
+          "icon": "Stethoscope",
+          "color": "indigo",
+          "testid": "stat-card-completed-appointments"
+        },
+        {
+          "key": "total_enquiries",
+          "label": "Total Enquiries",
+          "icon": "Inbox",
+          "color": "sage",
+          "testid": "stat-card-total-enquiries"
+        }
+      ],
+      "quick_widgets": [
+        {
+          "title": "Upcoming Patient Schedule",
+          "description": "Next scheduled consultations categorized by Morning vs Evening sessions",
+          "component": "UpcomingQueueWidget"
+        },
+        {
+          "title": "Recent Inquiries & Contact Requests",
+          "description": "Latest patient inquiries needing callback or WhatsApp response",
+          "component": "RecentInquiriesWidget"
+        }
+      ]
     },
-    "overlays": "Hero images must use bg-black/30 or bg-white/20 maximum. Do not obliterate image visibility."
+    "section_b_appointments": {
+      "table_columns": [
+        "Patient Name & Avatar",
+        "Contact Details (Phone with direct WhatsApp click, Email)",
+        "Service / Concern",
+        "Preferred Date & Session",
+        "Received Date (IST)",
+        "Current Status (Dropdown / Badge)",
+        "Actions (View Details Modal, Status Select, Delete with Confirmation Dialog)"
+      ],
+      "features": [
+        "Live search across name, phone, email, concern",
+        "Filter by Status (All, Pending, Confirmed, Completed, Cancelled)",
+        "Filter by Session (All, Morning 11:00 AM - 2:00 PM, Evening 5:30 PM - 8:30 PM)",
+        "Filter by Date range (From date, To date)",
+        "Quick status change action per row with immediate optimistic update and toast feedback",
+        "Patient detail dialog modal with full medical concern, message, consent stamp, and notification delivery state",
+        "Delete confirmation modal (AlertDialog) asking for explicit confirmation to prevent accidental data loss",
+        "Server and client-side pagination (10/25/50 per page)",
+        "Responsive table with horizontal scroll and mobile card fallback"
+      ]
+    },
+    "section_c_enquiries": {
+      "table_columns": [
+        "Visitor Name",
+        "Contact (Phone, Email)",
+        "Subject / Treatment Area",
+        "Message Excerpt",
+        "Submission Date (IST)",
+        "Status (New, Contacted, Resolved)",
+        "Actions (View Message Dialog, Status Change, Delete with Confirmation)"
+      ],
+      "features": [
+        "Search by name, phone, email, subject, message text",
+        "Status filter: All, New, Contacted, Resolved",
+        "Date range filtering",
+        "Status update dropdown with quick badges",
+        "Full enquiry reader modal with quick WhatsApp reply generator trigger"
+      ]
+    },
+    "section_d_reports": {
+      "features": [
+        "Summary Period Switcher: Daily (Past 24 Hours), Weekly (Past 7 Days), Monthly (Past 30 Days), All-Time",
+        "Custom Date Range selector (From Date to To Date)",
+        "Visual Distribution Cards: Appointments by Status (Pending vs Confirmed vs Completed vs Cancelled)",
+        "Consultation Session Breakdown (Morning Session vs Evening Session distribution)",
+        "Top Patient Concerns / Treatments chart or breakdown table (Acne, Hair Fall, Chemical Peels, PRP & GFC, Anti-Ageing, Pigmentation)",
+        "Enquiry Conversion metric (New vs Contacted vs Resolved ratio)",
+        "Export / Print Summary report trigger with cleanly formatted print styles"
+      ]
+    }
   },
-  "grids_and_layouts": {
-    "spacing_scale": "p-4, p-8, p-12, p-16, p-24, p-32. Use 2-3x typical spacing for 'breathing room'.",
-    "bento_grid": "For Services: 'Tetris' Grid (grid-cols-1 md:grid-cols-8 lg:grid-cols-12 with wide gap-8 to gap-12). High density (grid-cols-1 md:grid-cols-3) for Admin Dashboard.",
-    "alignment": "Mobile-first. Use optical alignment over geometric alignment."
+  "existing_clinic_branding_alignment": {
+    "preserve": "Must maintain exact alignment with the clinic's identity: Dr. Vasudha Varada, Visakhapatnam, Dermatology & Cosmetology.",
+    "public_site_protection": "Do not touch public website routes: /, /about, /services, /contact, /book. The admin portal is exclusively housed under /admin and /admin/login.",
+    "auth_interop": "Uses existing /api/admin/auth/login and /api/admin/submissions /stats API endpoints with Bearer token authentication in sessionStorage ('vasudha_admin_auth'). Also provides graceful fallback with realistic clinic datasets if the backend session expires or is offline during inspection."
   },
-  "motion_and_interactions": {
-    "libraries": ["framer-motion", "lenis", "react-fast-marquee"],
-    "hero_reveal": "Kinetic hero with a signature masked line-by-line on-load reveal using framer-motion.",
-    "scrolling": "Lenis momentum scrolling is mandatory for premium feel.",
-    "parallax": "Subtle parallax moment for background/hero images using Framer Motion.",
-    "marquee": "Slow editorial marquee/ribbon (Serif font, pale bg, dark text, tracking wide) for clinic highlights.",
-    "micro_interactions": "Purposeful scroll-reveals. Hover states on all interactive elements (buttons, service cards)."
+  "image_assets": {
+    "logo": "/assets/logo.webp",
+    "doctor_portrait": "/assets/dr-vasudha.jpg",
+    "doctor_transparent": "/assets/dr-vasudha.png",
+    "clinic_interior": "/assets/clinic-interior.webp",
+    "doctor_consulting_photo": "https://images.unsplash.com/photo-1758691462878-6edc3d3da1be?crop=entropy&cs=srgb&fm=jpg&w=1200&auto=format&fit=crop"
   },
-  "3d_and_creative_libraries": {
-    "decision": "No heavy 3D (R3F) needed for this local clinic to maintain trust and load speed, but use Framer Motion 3D for subtle card flips/reveals if needed, and react-fast-marquee for the editorial ribbon.",
-    "libraries_to_install": "framer-motion, @studio-freight/react-lenis, react-fast-marquee"
+  "accessibility_and_motion": {
+    "motion_level": "Restrained, crisp, professional clinical feel. No dizzying physics. Swift 150-200ms opacity and subtle transform transitions only.",
+    "touch_targets": "Minimum 44px on mobile and tablet for all table action buttons, pagination items, and sidebar toggles.",
+    "aria_labels": "All action icons (view, edit, delete, copy, phone, whatsapp) must have explicit sr-only text or aria-label.",
+    "prefers_reduced_motion": "All animations disabled when prefers-reduced-motion is active."
   },
-  "components_usage": {
-    "custom": [
-      "Marketing Sections",
-      "Hero Sections",
-      "Editorial Doctor Profile"
-    ],
-    "shadcn": [
-      "Forms (Enquiry Form, Contact)",
-      "Dialogs",
-      "Tables (Admin Dashboard)",
-      "Tabs",
-      "Inputs/Selects"
-    ],
-    "rules": [
-      "Do NOT use HTML native components for advanced interactions.",
-      "Use sonner for toast notifications.",
-      "Never use full transparent background for headers/dropdowns."
-    ]
-  },
-  "accessibility": {
-    "contrast": "Minimum 4.5:1 for normal text. Use text shadows if over images.",
-    "motion": "Respect prefers-reduced-motion.",
-    "focus": "Focus states must have higher contrast.",
-    "testing": "All interactive elements MUST include a 'data-testid' attribute (e.g., data-testid='appointment-cta-button')."
-  },
-  "pages_structure": {
-    "Home": "Kinetic Hero with CTA, Masked Reveal, Marquee for highlights, Intro, Services Grid preview, Book Appointment CTA.",
-    "About": "Doctor Profile (Dr. Vasudha Varada) with Photo, Editorial Layout, Qualifications List, Clinic Story.",
-    "Services": "Bento Grid of Services (Acne, Hair Fall, Laser, PRP, etc.).",
-    "Contact": "Address, Map Embed, Enquiry Form, Contact Details.",
-    "Admin_Dashboard": "High density grid layout for Enquiry Management and Service Editor. Functional, Shadcn-heavy."
-  },
-  "media": {
-    "icons": "Use @phosphor-icons/react (Duotone weight for marketing) or lucide-react.",
-    "image_urls": [
-      {
-        "url": "https://images.pexels.com/photos/16571735/pexels-photo-16571735.jpeg",
-        "category": "Hero Section / Clinic Interior",
-        "description": "Sleek contemporary clinic room, sets a premium spa-like but medical tone."
-      },
-      {
-        "url": "https://images.pexels.com/photos/8183906/pexels-photo-8183906.jpeg",
-        "category": "Services / Skin Care highlight",
-        "description": "Close-up of healthy skin portrait, perfect for dermatological treatment highlights."
-      },
-      {
-        "url": "https://images.pexels.com/photos/17126290/pexels-photo-17126290.jpeg",
-        "category": "Services / Hair & Skin highlight",
-        "description": "Portrait showing beautiful hair and clear skin, suitable for PRP / Hair therapy section."
-      },
-      {
-        "url": "https://images.unsplash.com/photo-1659353888906-adb3e0041693?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzN8MHwxfHNlYXJjaHwxfHxpbmRpYW4lMjBmZW1hbGUlMjBkb2N0b3IlMjBzbWlsaW5nJTIwd2hpdGUlMjBjb2F0fGVufDB8fHx8MTc4MzQ3NjA0NHww&ixlib=rb-4.1.0&q=85",
-        "category": "About Page / Doctor Profile",
-        "description": "Indian female doctor in white coat for Dr. Vasudha Varada profile."
-      }
-    ]
-  },
-  "instructions_to_main_agent": {
-    "setup": "Install framer-motion, @studio-freight/react-lenis, react-fast-marquee, @phosphor-icons/react, sonner. Avoid raw HTML for complex components, use Shadcn.",
-    "execution": "Build the site using pure HTML/Tailwind for layout structure (bento grids, overlaps), Shadcn for interactive logic. Ensure mobile-responsiveness and data-testid on every interactive element.",
-    "styling": "Enforce generous spacing (p-12 to p-24). Implement the Lenis scroll and Framer Motion reveals as requested. DO NOT center-everything.",
-    "whatsapp_float": "Implement a fixed bottom-right floating WhatsApp button."
-  },
-  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
-    "Avoid generic 'AI slop' aesthetics. Do not use generic centered layouts or simplistic gradients.",
-    "Create depth through layered design elements with z-index hierarchy.",
-    "Use glass-morphism effects with backdrop filters (12-24px blur).",
-    "You MUST NOT apply universal transition (e.g., transition: all). Add transitions for specific interactive elements.",
-    "You MUST NOT center align the app container (.App { text-align: center; } is banned).",
-    "Always use modern button styles (pill-shaped or sharp) with interaction animations.",
-    "NEVER use AI assistant Emoji characters (🤖🧠💭💡) for icons.",
-    "Every interaction needs micro-animations (hover states, parallax).",
-    "Use 2-3x more spacing than feels comfortable.",
-    "Never use placeholder text for images or logos; rely on the provided image URLs.",
-    "Prioritize using pre-existing components from src/components/ui.",
-    "Use 'sonner' for toasts."
-  ]
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": {
+    "data_testids": "Every button, filter, tab, row action, dialog trigger, and metric card MUST have a explicit data-testid formatted in kebab-case.",
+    "toast_notifications": "Use sonner toast.success / toast.error for all user operations: login, logout, status updates, deletion, data refresh.",
+    "no_transparent_surfaces": "Dropdown menus, popovers, modals, and tooltips must use opaque solid backgrounds (#FFFFFF or #1D2823) with crisp borders.",
+    "js_implementation": "All component files must be JavaScript (.jsx / .js) compatible with the CRA/craco setup."
+  }
 }
