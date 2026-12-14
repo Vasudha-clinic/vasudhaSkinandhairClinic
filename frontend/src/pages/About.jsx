@@ -51,7 +51,7 @@ export default function About() {
         { name: "HydraFacial & Medi-Facials", desc: "Physician-supervised deep cleansing and infusion protocols for instant radiance." },
       ],
     },
-    { key: "hair", label: "Hair & Scalp", tagline: "Thicker, healthier hair — starting with the right diagnosis.", items: EXPERTISE_CATEGORIES[2].items },
+    { key: "hair", label: "Hair & Scalp", tagline: "Thicker, healthier hair - starting with the right diagnosis.", items: EXPERTISE_CATEGORIES[2].items },
   ];
   const activeTabData = tabs.find((t) => t.key === activeTab) || tabs[0];
   return (

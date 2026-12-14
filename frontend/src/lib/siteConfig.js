@@ -35,7 +35,7 @@ export const EXPERTISE_CATEGORIES = [
       { name: "Vitiligo & Pigment Disorders", desc: "Careful diagnosis and treatment for vitiligo and uneven skin pigmentation.", img: "https://images.pexels.com/photos/41057961/pexels-photo-41057961.jpeg?auto=compress&cs=tinysrgb&w=800" },
       { name: "Mole & Skin Screening", desc: "Full-body mole checks and early skin-cancer screening for complete peace of mind.", img: "https://images.pexels.com/photos/7446661/pexels-photo-7446661.jpeg?auto=compress&cs=tinysrgb&w=800" },
       { name: "Nail & Fungal Disorders", desc: "Treatment for nail fungus, infections and nail changes caused by skin conditions.", img: "https://images.pexels.com/photos/3738377/pexels-photo-3738377.jpeg?auto=compress&cs=tinysrgb&w=800" },
-      { name: "Pediatric Dermatology", desc: "Gentle, child-friendly care for common baby and childhood skin concerns.", img: "https://images.pexels.com/photos/8460035/pexels-photo-8460035.jpeg?auto=compress&cs=tinysrgb&w=800" },
+      { name: "Paediatric Dermatology", desc: "Gentle, child-friendly care for common baby and childhood skin concerns.", img: "https://images.pexels.com/photos/8460035/pexels-photo-8460035.jpeg?auto=compress&cs=tinysrgb&w=800" },
     ],
   },
   {
@@ -114,7 +114,7 @@ export const APPOINTMENT_CONCERNS = [
   "Vitiligo & Pigment Disorders",
   "Mole & Skin Screening",
   "Nail & Fungal Disorders",
-  "Pediatric Dermatology",
+  "Paediatric Dermatology",
   "Anti-Ageing Care",
   "Anti-Wrinkle Injectables",
   "Chemical Peels",
